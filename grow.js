@@ -1,0 +1,115 @@
+// 키우기: 파츠 다섯 부위, 레벨, 특기를 규칙에 쓰는 숫자로 바꾼다 (그림 없음)
+export const TEAM=['valk','saber','atlas','helix','orion','igni','zeni','nox'],BASE=TEAM.slice(0,4),SLOT={wp:'무기',ar:'장갑',bk:'추진기',lg:'다리',hd:'조준기'},SLOTS=Object.keys(SLOT),COST=[4,10,20],MAXLV=15,MASTER=15;
+/** 부위마다 [이름, 단계별 효과 설명] */
+export const PARTS={
+ valk:{wp:['장포신 어깨포'],ar:['덧댐 장갑'],bk:['등 추진기'],lg:['충격 완충 다리'],hd:['다중 조준기']},
+ saber:{wp:['추진 검날'],ar:['경량 장갑'],bk:['고속 추진기'],lg:['도약 다리'],hd:['간파 감지기']},
+ atlas:{wp:['유압 파쇄기'],ar:['중장갑'],bk:['등 추진기'],lg:['고정 말뚝 다리'],hd:['포탑 조준기']},
+ helix:{wp:['대형 발사관'],ar:['반응 장갑'],bk:['탐지 레이더'],lg:['반동 흡수 다리'],hd:['유도 조준기']},
+ orion:{wp:['연장 레일'],ar:['덧댐 장갑'],bk:['등 추진기'],lg:['고정 말뚝 다리'],hd:['장거리 조준기']},
+ igni:{wp:['보조 노즐'],ar:['내열 장갑'],bk:['등 추진기'],lg:['버팀 다리'],hd:['열 감지기']},
+ zeni:{wp:['겹날 빔 소드'],ar:['근위 장갑'],bk:['겹날개'],lg:['비상 추진 다리'],hd:['전역 감지기']},
+ nox:{wp:['톱날 대검'],ar:['흑요 장갑'],bk:['겹칼 날개'],lg:['그림자 추진 다리'],hd:['야간 감지기']}};
+/** 함께 싸우는 기체인지, 지금 출격하는 네 기체 */
+export const has=(s,k)=>k==='orion'?!!s.nu:k==='zeni'?!!s.nz:k==='nox'?!!s.nx:k==='igni'?!!s.nf:true,squad=s=>s.sq?.length===4&&s.sq.every(k=>TEAM.includes(k)&&has(s,k))?s.sq:BASE;
+export const EFF={wp:['공격력 +1','공격력 +2','공격력 +3'],ar:['체력 +2','체력 +4','체력 +7'],bk:['이동 +1','이동 +2','이동 +3'],lg:['방어막 +1','방어막 +3','방어막 +5'],hd:['첫 공격 +1','첫 공격 +2','첫 공격 +4']},
+ TIP={wp:'때릴 때마다 더 세게',ar:'더 오래 버텨요',bk:'더 멀리 움직여요',lg:'처음 맞는 공격을 막아요',hd:'안 다친 적을 더 세게 때려요'};
+/** 특기: 3레벨과 6레벨에 둘 중 하나를 고른다 */
+export const TRAIT={
+ valk:[[['관통탄','뒤에 있는 적까지 맞혀요',{pierce:1}],['고속 구동','이동 +1, 방어막 +1',{mv:1,grd:1}]],[['대구경 탄','공격력 +1',{dmg:1}],['자동 수리','턴마다 체력 1 회복',{regen:1}]],[['지휘 통신','협공을 온 힘으로 해요',{duo:1}],['결전 사격','공격력 +1',{dmg:1}]]],
+ saber:[[['연속 베기','적을 쓰러뜨리면 한 번 더 행동',{again:1}],['간파','방어막 +3',{grd:3}]],[['검기','한 칸 더 멀리 베요',{reach:1}],['거합','공격력 +1',{dmg:1}]],[['전투 회복','적을 쓰러뜨리면 체력 3 회복',{vamp:3}],['발도','안 다친 적에게 피해 +3',{fs:3}]]],
+ atlas:[[['괴력','두 칸이나 밀어내요',{shove:1}],['강철 방벽','방어막 +3',{grd:3}]],[['지진 타격','부딪히면 피해 +2',{bump:2}],['자동 수리','턴마다 체력 1 회복',{regen:1}]],[['무쇠 심장','체력 +5',{hp:5}],['초유압 집게','공격력 +1',{dmg:1}]]],
+ helix:[[['확산 탄두','옆의 적도 함께 다쳐요',{splash:1}],['장거리 유도','한 칸 더 멀리 쏴요',{range:1}]],[['대형 탄두','공격력 +1',{dmg:1}],['긴급 회피','이동 +1, 방어막 +1',{mv:1,grd:1}]],[['엄호 사격','협공을 온 힘으로 해요',{duo:1}],['파편 강화','옆으로 튀는 피해 +2',{splash:2}]]],
+ orion:[[['과충전','안 다친 적에게 피해 +2',{fs:2}],['위장막','방어막 +3',{grd:3}]],[['초전도 레일','공격력 +1',{dmg:1}],['신속 배치','이동 +1, 방어막 +1',{mv:1,grd:1}]],[['지원 저격','협공을 온 힘으로 해요',{duo:1}],['한계 돌파','공격력 +1',{dmg:1}]]],
+ igni:[[['네이팜','화상 피해 +2',{bn:2}],['방열 장막','방어막 +3',{grd:3}]],[['긴 불줄기','한 줄 더 멀리 태워요',{reach:1}],['고압 분사','공격력 +1',{dmg:1}]],[['불사조','적을 쓰러뜨리면 체력 3 회복',{vamp:3}],['과열','공격력 +1',{dmg:1}]]],
+ zeni:[[['연속 돌격','적을 쓰러뜨리면 한 번 더 행동',{again:1}],['빛의 방패','방어막 +3',{grd:3}]],[['긴 빛날','한 칸 더 꿰뚫어요',{reach:1}],['최대 출력','공격력 +1',{dmg:1}]],[['빛의 순환','적을 쓰러뜨리면 체력 3 회복',{vamp:3}],['초월','공격력 +1',{dmg:1}]]],
+ nox:[[['영혼 수확','적을 쓰러뜨리면 체력 3 회복',{vamp:3}],['그림자 장막','방어막 +3',{grd:3}]],[['긴 칼날','곧은 쪽으로 한 칸 더 멀리 베요',{reach:1}],['칠흑','공격력 +1',{dmg:1}]],[['연쇄 처형','적을 쓰러뜨리면 한 번 더 행동',{again:1}],['월식','공격력 +1',{dmg:1}]]]};
+export const need=l=>60+44*(l-1);
+/** 예전 저장: 레벨과 채운 정도는 그대로 두고 새 경험치 눈금으로 옮긴다. 이미 얻은 무기도 그대로 */
+export function slower(s){for(const k of TEAM){const g=s.g?.[k];if(!g?.x)continue;let x=g.x,l=1;while(l<MAXLV&&x>=34+20*(l-1)){x-=34+20*(l-1);l++}const f=l<MAXLV?x/(34+20*(l-1)):0;let n=0;for(let i=1;i<l;i++)n+=need(i);g.x=Math.round(n+f*(l<MAXLV?need(l):0))}s.gw={...s.gw};for(const g of GE)if((s.st?.[GEAR[g][3]]||0)>0||s.lv>0)s.gw[g]=1}
+export const level=x=>{let l=1;while(l<MAXLV&&x>=need(l)){x-=need(l);l++}return{l,x:l<MAXLV?x:0,n:l<MAXLV?need(l):0}};
+/** 레벨이 오를 때마다 얻는 것 */
+export const PERK={2:'체력 +1',3:'특기 고르기',4:'필살기 2단계',5:'공격력 +1',6:'특기 고르기',7:'필살기 3단계',8:'공격력 +1',9:'특기 고르기',10:'필살기 4단계',11:'공격력 +1',12:'체력 +3',13:'방어막 +2',14:'공격력 +1',15:'마스터, 특기 여섯 개 모두'};
+export const pilot=(g,k)=>g?.[k]||{x:0,t:[],k:0};
+export function stats(save){const o={sq:squad(save)};for(const k of TEAM){const p=save.p?.[k]||{},g=pilot(save.g,k),l=level(g.x).l,r={dmg:(p.wp||0)+(SLOTS.every(z=>p[z]>2)?1:0)+(l>4)+(l>7)+(l>10)+(l>13),mv:p.bk||0,hp:[0,2,4,7][p.ar||0]+(l>1)+(l>3)+(l>6)*2+(l>8)*2+(l>11)*3,grd:[0,1,3,5][p.lg||0]+(l>12)*2,fs:[0,1,2,4][p.hd||0],lv:l,ur:(l>3)+(l>6)+(l>9)};TRAIT[k].forEach((t,i)=>{for(const j of l>=MASTER?[0,1]:l>=3+i*3&&g.t?.[i]!=null?[g.t[i]]:[])for(const[a,b]of Object.entries(t[j][2]))r[a]=(r[a]||0)+b});const add=q=>{for(const a in q)r[a]=(r[a]||0)+q[a]},pi=PILOT[seatOf(save,k)];add({dmg:pi.s[0],hp:pi.s[1],mv:pi.s[2]});if(pi.any||pi.k===k)add(pi.t[2]);for(const q of gearOf(save,k))add(GEAR[q][2]);for(let i=0;i<awOf(save,k);i++)add(AWK[i][3]);o[k]=r}const b=save.bf;if(b==='gz')o.gz=4;if(b==='pw')o.pw=2;if(b==='hp')for(const k of TEAM)o[k].hp+=2;const h=help(save);if(h){o.pw=(o.pw||0)+h;for(const k of TEAM)o[k].hp+=h}o.w=o.sq.reduce((a,k)=>a+worth(k,o[k]),0)/4;return o}
+/** 같은 전장에서 지면 다음 도전에 힘을 보탠다 (세 번까지) */
+export const help=s=>s.ls&&s.ls.m===s.m?Math.min(3,s.ls.n):0;
+/** 이긴 뒤 셋 중 하나를 고르는 보상 */
+export const BUFF={gz:['필살기 충전','다음 전투를 게이지가 가득 찬 채 시작'],pw:['항구 보강','다음 전투에서 항구 체력 +2'],hp:['긴급 정비','다음 전투에서 모두 체력 +2']};
+export function gifts(save,m,rnd=Math.random){const c=3+(m>>1),k=squad(save).map(k=>[level(save.g[k].x).l*10+rnd()*14,k]).filter(q=>level(save.g[q[1]].x).l<MAXLV).sort((a,b)=>a[0]-b[0])[0]?.[1],B=Object.keys(BUFF),f=B[rnd()*B.length|0],b=B[(B.indexOf(f)+1)%B.length];return[{t:'c',n:c},k?{t:'x',k,n:Math.round(need(level(save.g[k].x).l)*.6)}:{t:'b',b},{t:'b',b:f}]}
+export function take(save,g){if(g.t==='c')save.c+=g.n;else if(g.t==='x')save.g[g.k].x+=g.n;else save.bf=g.b}
+/** 파일럿: 능력치 [공격, 체력, 이동]은 어느 로봇에 타도 더해지고, 특징은 전용 로봇에 탈 때만 살아난다. 제로는 어디서나 살아난다 */
+export const PILOT={
+ kai:{n:'카이',k:'valk',s:[1,2,0],t:['지휘','협공을 온 힘으로 해요',{duo:1,grd:1}],d:'침착한 지휘관. 혼자보다 함께일 때 강하다',q:'등은 내가 맡는다. 앞만 보고 가',q2:'내가 앞장선다. 모두 따라와'},
+ rei:{n:'레이',k:'saber',s:[1,0,1],t:['연격','적을 쓰러뜨리면 한 번 더 움직여요',{again:1}],d:'냉정한 검사. 한 번 뽑으면 멈추지 않는다',q:'한 번이면 충분해',q2:'검이 울고 있어. 가자'},
+ gar:{n:'가렛',k:'atlas',s:[0,4,0],t:['불굴','방어막 +3',{grd:3}],d:'든든한 맏형. 웃으면서 앞에 선다',q:'내 뒤에 서. 하나도 안 뚫린다',q2:'하하, 어깨 좀 풀어 볼까'},
+ mia:{n:'미아',k:'helix',s:[0,2,1],t:['자가 수리','턴마다 체력 1 회복',{regen:1}],d:'밝은 천재 기술자. 부서지면 그 자리에서 고친다',q:'망가져도 괜찮아, 내가 고치니까!',q2:'기체 상태 최고야. 출발하자!'},
+ eli:{n:'엘리',k:'orion',s:[1,1,0],t:['첫 발','안 다친 적에게 피해 +3',{fs:3}],d:'말 없는 저격수. 첫 발은 빗나간 적이 없다',q:'...보인다',q2:'바람, 거리, 전부 읽었어'},
+ sca:{n:'스칼렛',k:'igni',s:[2,1,0],t:['투지','적을 쓰러뜨리면 체력 2 회복',{vamp:2}],d:'거침없는 돌격대장. 불길 한가운데서 웃는다',q:'다 태워 버리자고!',q2:'뜨겁게 한판 가 보자고!'},
+ ser:{n:'세라',k:'zeni',s:[1,1,1],t:['집중','필살기 피해가 커져요',{ur:1}],d:'고요한 에이스. 화를 낸 모습을 본 사람이 없다',q:'이제, 끝내겠습니다',q2:'이 날개에 모두를 싣겠습니다'},
+ zero:{n:'제로',k:'nox',any:1,s:[2,2,1],t:['동조','어떤 로봇이든 공격력 +1',{dmg:1}],d:'과거를 모르는 히든 파일럿. 어떤 로봇도 자기 몸처럼 다룬다',q:'이 기체, 나를 기억하고 있군',q2:'지시는 필요 없다. 내가 끝낸다'}},
+ PIL=Object.keys(PILOT),own=k=>PIL.find(p=>PILOT[p].k===k),seatOf=(s,k)=>s.pi?.[k]||own(k),rides=(s,p)=>TEAM.find(k=>has(s,k)&&seatOf(s,k)===p),hasP=(s,p)=>p==='zero'?!!s.nx||(s.st?.[15]||0)>0||s.lv>0:has(s,PILOT[p].k);
+/** 녹스가 합류할 때 제로가 이미 다른 로봇에 타고 있으면, 쉬고 있는 파일럿을 녹스에 태운다 */
+export function joinNox(s){s.nx=1;const b=TEAM.find(k=>k!=='nox'&&seatOf(s,k)==='zero');if(b){const f=PIL.find(p=>!TEAM.some(k=>k!=='nox'&&seatOf(s,k)===p));if(f)(s.pi??={}).nox=f}}
+/** 파일럿 태우기: 다른 로봇에 타고 있었으면 서로 자리를 바꾼다. 쉬던 파일럿이면 지금 파일럿이 쉰다 */
+export function seat(s,k,p){s.pi??={};const o=seatOf(s,k),b=rides(s,p);if(o===p||!hasP(s,p))return;s.pi[k]=p;if(b)s.pi[b]=o;for(const q of TEAM)if(q!==k&&q!==b&&has(s,q)&&seatOf(s,q)===p)s.pi[q]=own(q)}
+/** 특별 무기: 세상에 하나뿐이라 한 로봇만 단다. [이름, 효과, 숫자, 얻는 전장, 빛 색] */
+export const GEAR={
+ g1:['하버 실드','방어막 +3',{grd:3},1,'#6fd6ff'],g2:['버스터 캐논','공격력 +1',{dmg:1},3,'#ffd27a'],g3:['블러드 클로','공격력 +1, 쓰러뜨리면 체력 2 회복',{dmg:1,vamp:2},5,'#ff2a1c'],g4:['팬텀 부스터','이동 +1, 첫 공격 +2',{mv:1,fs:2},7,'#a06bff'],
+ g5:['레비아탄 캐논','공격력 +2, 첫 공격 +1',{dmg:2,fs:1},9,'#ff5a3a'],g6:['콜로서스 코어','체력 +8, 턴마다 1 회복',{hp:8,regen:1},11,'#ff8a2a'],g7:['이클립스 윙','공격력 +1, 이동 +1, 쓰러뜨리면 한 번 더',{dmg:1,mv:1,again:1},13,'#ff3355'],g8:['솔라 헤일로','공격력 +2, 필살기 강화',{dmg:2,ur:2},15,'#ffc04a']},
+ GE=Object.keys(GEAR),PLAN=5,/** 설계도: 그 장의 두 전장에서 모은 별. 다섯 개면 무기가 완성된다 */plan=(s,g)=>{const m=GEAR[g][3];return Math.min(PLAN,(s.st?.[m-1]||0)+(s.st?.[m]||0))},hasG=(s,g)=>!!s.gw?.[g]||plan(s,g)>=PLAN,gearOf=(s,k)=>GE.filter(g=>hasG(s,g)&&s.ge?.[g]===k),slots=(s,k)=>awOf(s,k)?4:2;
+/** 달거나 뗀다. 자리가 없으면 false */
+export function wear(s,k,g){s.ge??={};if(s.ge[g]===k){delete s.ge[g];return 1}if(gearOf(s,k).length>=slots(s,k))return 0;s.ge[g]=k;return 1}
+/** 각성: 제로 코어는 하나뿐이라 한 로봇만 히든 기체가 된다. [필요한 부품, 로봇 레벨, 설명, 숫자] */
+export const AWK=[[20,5,'공격력 +1, 체력 +4, 무기 네 개까지',{dmg:1,hp:4}],[40,9,'빛날개. 공격력 +1, 이동 +1, 방어막 +3',{dmg:1,mv:1,grd:3}],[70,12,'빛칼 여섯 자루. 한 턴에 두 번 행동',{twin:1,hp:4}]],
+ AWN={valk:'발키온 제로',saber:'세이버 오메가',atlas:'아틀라스 타이탄',helix:'헬릭스 노바',orion:'오라이온 저지',igni:'이그니스 피닉스',zeni:'제니스 인피니티',nox:'녹스 레퀴엠'},awOpen=s=>s.open>=6||s.lv>0||!!s.aw,
+ awOf=(s,k)=>{const a=s.aw;if(!a||a.k!==k)return 0;const l=level(pilot(s.g,k).x).l;let n=a.l;while(n&&l<AWK[n-1][1])n--;return n};
+/** 코어를 다른 로봇으로 옮기면 무기 자리가 줄어든 로봇은 넘치는 무기를 내려놓는다 */
+export function core(s,k){const o=s.aw?.k;s.aw={k,l:s.aw?.l||0};if(o&&o!==k)for(const g of gearOf(s,o).slice(2))delete s.ge[g]}
+/** 한 번이라도 해 본 저장인지, 어디까지 했는지 한 줄 */
+export const played=s=>!!s&&((s.st||[]).some(a=>a>0)||(s.n?.k||0)>0||s.open>0||s.lv>0||!!s.run||TEAM.some(k=>s.g?.[k]?.x>0)),where=s=>`${Math.min(8,((s.open||0)>>1)+1)}장, 별 ${(s.st||[]).reduce((a,b)=>a+(b||0),0)}개`;
+export const canAwk=(s,k)=>{const n=s.aw?.l||0;return awOpen(s)&&n<3&&(!s.aw||s.aw.k===k)&&s.c>=AWK[n][0]&&level(pilot(s.g,k).x).l>=AWK[n][1]};
+export function awaken(s,k){if(!canAwk(s,k))return 0;const n=s.aw?.l||0;s.c-=AWK[n][0];s.aw={k,l:n+1};return n+1}
+export const nameOf=(s,k,n)=>awOf(s,k)?AWN[k]:n;
+/** 아직 고르지 않은 특기 번호, 없으면 -1 */
+export const openTrait=(save,k)=>{const g=pilot(save.g,k),l=level(g.x).l;return l>=MASTER?-1:[0,1,2].findIndex(i=>l>=3+i*3&&g.t?.[i]==null)};
+export const canBuy=(save,k)=>SLOTS.some(sl=>{const l=save.p?.[k]?.[sl]||0;return l<maxP(save)&&save.c>=COST[l]});
+/** 파츠는 두 단계까지, 4장을 마치면 EX 단계가 열린다 */
+export const maxP=s=>s.open>=8||s.lv>0?3:2;
+/** 계급: [이름, 필요한 격파 수, 오를 때 받는 부품]. 로봇마다 따로 오른다 */
+export const RANK=[['신병',0,0],['숙련병',8,2],['에이스',20,4],['격추왕',45,6],['전설',100,10]],rank=n=>RANK.findLastIndex(q=>n>=q[1]);
+/** 새로 오른 계급을 적고 상을 준다 */
+export const promote=s=>TEAM.filter(k=>{const g=s.g[k],r=rank(g?.k||0),o=g?.r||0;if(r<=o)return false;for(let i=o+1;i<=r;i++)s.c+=RANK[i][2];g.r=r;return true}).map(k=>[k,s.g[k].r]);
+/** 도색: [이름, 색, 필요한 별] */
+export const PAINT=[['기본',0],['색 1',6],['색 2',14]],
+ /** 기체마다 [이름, 앞색, 뒷색] 세 벌 */
+ COLS={valk:[['순백','#e4e4e0','#b3261c'],['흑금','#24272d','#c08a24'],['창공','#eceeee','#2f8fd8']],saber:[['군청','#22366a','#dcdcd4'],['묵검','#15171b','#b4bac0'],['자운','#4c1f5e','#e6e4de']],atlas:[['진녹','#2f4a36','#14181a'],['사막','#b07d2e','#1c1a16'],['회성','#6f767c','#a8602a']],helix:[['청록','#2f7376','#16191b'],['황룡','#e09a10','#17181a'],['설화','#e0e2e2','#a01d18']],orion:[['심해','#24596a','#101416'],['백야','#d3d8da','#3c4144'],['네온','#1d2022','#54ff2a']],igni:[['적흑','#a02018','#17181a'],['용암','#17181a','#e2560f'],['창염','#1f3f86','#3fb0ff']],zeni:[['성기사','#ecece6','#b58a34'],['흑기사','#22252b','#aeb6bd'],['벚꽃','#f0ece8','#e391a8']],nox:[['암흑','#17171c','#6a35c8'],['백금','#e6e4de','#c79a3c'],['월야','#24407e','#b9c4d2']]},
+ /** 예전 저장의 여덟 색을 세 벌로 옮긴다 */
+ pick=(s,k)=>{const i=s.pt?.[k]||0;return i>2?(i-1)%2+1:i};
+/** 훈장: [이름, 설명, 목표, 지금까지, 상으로 주는 부품] */
+const n=(s,k)=>s.n?.[k]||0,full=s=>Math.max(...TEAM.map(k=>SLOTS.reduce((a,q)=>a+(s.p?.[k]?.[q]||0),0)));
+export const total=s=>s.st.reduce((a,b)=>a+(b||0),0),MEDAL={
+ w1:['첫 승리','전투에서 이기기',1,s=>n(s,'w'),2],k50:['고철 수집가','적 50대 격파',50,s=>n(s,'k'),4],k200:['해체 전문가','적 200대 격파',200,s=>n(s,'k'),8],
+ sk:['바다 청소','적 5대를 바다에 빠뜨리기',5,s=>n(s,'s'),4],bl:['불꽃놀이','연료통 10번 터뜨리기',10,s=>n(s,'b'),4],ul:['결정타','필살기 15번 쓰기',15,s=>n(s,'u'),4],
+ nd:['철벽','피해 없이 5번 이기기',5,s=>n(s,'d'),5],lv:['명조종사','9레벨 만들기',9,s=>Math.max(...TEAM.map(k=>level(s.g[k]?.x||0).l)),5],aw:['각성','한 로봇을 끝까지 각성시키기',3,s=>s.aw?.l||0,20],ge:['전리품 수집가','특별 무기 여덟 개 모으기',8,s=>GE.filter(g=>hasG(s,g)).length,15],ms:['마스터 조종사','15레벨 만들기',15,s=>Math.max(...TEAM.map(k=>level(s.g[k]?.x||0).l)),20],pt:['완전 무장','한 로봇의 파츠를 모두 달기',10,full,5],ex:['EX 공명','한 로봇을 EX 파츠로 가득 채우기',15,full,15],
+ s15:['별 사냥꾼','별 15개 모으기',15,total,5],s30:['항구의 영웅','별 30개 모으기',30,total,10],s42:['전설의 지휘관','별 42개 모으기',42,total,20],as:['찰떡 호흡','협공 20번 하기',20,s=>n(s,'as'),5],od:['한마음','오버드라이브 3번 쓰기',3,s=>n(s,'od'),8],mx:['최강의 기체','12레벨 만들기',12,s=>Math.max(...TEAM.map(k=>level(s.g[k]?.x||0).l)),10],dy:['오늘도 출근','오늘의 작전 5번 성공',5,s=>n(s,'dy'),8],ob:['붉은 달을 넘어','오블리비온 쓰러뜨리기',1,s=>s.n?.d2?.obli||0,10],s48:['완전한 새벽','별 48개 모두 모으기',48,total,30],he:['새벽을 되찾다','헬리오스 쓰러뜨리기',1,s=>s.n?.d2?.heli||0,15],br:['왕좌 앞의 다섯','보스 러시 이기기',1,s=>s.br?.win||0,20],en:['불침번','기습 작전 5연승',5,s=>s.en?.best||0,8]};
+/** 새로 이룬 훈장을 적고 상을 준다 */
+export const award=s=>{s.md??={};const L=Object.keys(MEDAL).filter(k=>!s.md[k]&&MEDAL[k][3](s)>=MEDAL[k][2]);for(const k of L){s.md[k]=1;s.c+=MEDAL[k][4]}return L};
+/** 이긴 뒤 얻는 부품과 경험치 */
+export const reward=(m,win,star)=>win?{c:3+star+(m>>1),x:34+m*7+star*4}:{c:1+(m>>2),x:16+m*3};
+
+/** 추천 세팅: 출격하는 네 대의 파일럿, 무기, 파츠, 빈 특기를 가장 알맞게 맞춘 새 저장을 돌려준다. 고쳐진 수도 함께 */
+const TANK={atlas:1.5,saber:1.15,igni:1.1,nox:1.1,zeni:1.1,valk:1,helix:.8,orion:.8};
+export const worth=(k,r)=>{const t=TANK[k],v=q=>r[q]||0;return v('dmg')*3.2+v('hp')*.55*t+Math.min(v('mv'),3)*1.15+Math.max(0,v('mv')-3)*.35+v('grd')*.75*t+v('fs')*.9+(v('again')?4:0)+v('regen')*2.2*t+v('vamp')*.95+v('ur')*1.5+(v('duo')?1.4:0)+v('pierce')*2+v('reach')*2.2+v('range')*1.8+v('splash')*1.7+v('shove')*1.1+v('bump')*.9+v('bn')*1.3};
+export function recommend(s0,only){const s=JSON.parse(JSON.stringify(s0)),K=only||squad(s),W=k=>worth(k,stats(s)[k]),n={pi:0,ge:0,p:0,t:0,c:0};s.pi??={};s.ge??={};s.p??={};
+ // 파일럿: 네 자리에 앉힐 수 있는 모든 조합 중 가장 좋은 것
+ const Q=only?squad(s).filter(k=>!K.includes(k)):[],P=PIL.filter(p=>hasP(s,p)&&!Q.some(k=>seatOf(s,k)===p)),was=Object.fromEntries(TEAM.map(k=>[k,seatOf(s,k)])),M=K.map(k=>{const o=s.pi[k],r=P.map(p=>{s.pi[k]=p;return W(k)+(own(k)===p?.8:0)});if(o)s.pi[k]=o;else delete s.pi[k];return r});
+ let best=K.reduce((a,k,i)=>a+M[i][P.indexOf(was[k])],0)+.05,pick=null;const go=(i,u,v,L)=>{if(i===K.length){if(v>best){best=v;pick=L}return}P.forEach((p,j)=>{if(!(u>>j&1))go(i+1,u|1<<j,v+M[i][j],[...L,p])})};go(0,0,0,[]);
+ if(pick){const free=new Set(P);K.forEach((k,i)=>{s.pi[k]=pick[i];free.delete(pick[i])});for(const k of TEAM)if(!K.includes(k)&&!Q.includes(k)&&has(s,k)){const p=free.has(was[k])?was[k]:free.has(own(k))?own(k):[...free][0];s.pi[k]=p;free.delete(p)}n.pi=K.filter((k,i)=>pick[i]!==was[k]).length}
+ // 무기: 하나씩, 가장 큰 힘이 되는 자리에
+ const gw={...s.ge},G=GE.filter(g=>hasG(s,g)&&!Q.includes(s.ge[g])),sum=()=>K.reduce((a,k)=>a+W(k),0),v0=sum();for(const g of G)delete s.ge[g];const L=new Set(G);while(L.size){let b=null;for(const g of L)for(const k of K){if(gearOf(s,k).length>=slots(s,k))continue;const a=W(k);s.ge[g]=k;const d=W(k)-a;delete s.ge[g];if(!b||d>b[0])b=[d,g,k]}if(!b)break;s.ge[b[1]]=b[2];L.delete(b[1])}
+ if(sum()<=v0+.05)s.ge=gw;else n.ge=G.filter(g=>s.ge[g]&&s.ge[g]!==gw[g]).length;
+ // 빈 특기, 그리고 파츠: 부품 하나에 가장 큰 힘이 되는 것부터
+ for(const k of K){let i;while((i=openTrait(s,k))>=0){const t=s.g[k].t??=[],v=[0,1].map(j=>{t[i]=j;return W(k)});t[i]=v[1]>v[0]?1:0;n.t++}}
+ const mx=maxP(s),gain=(k,z)=>{const p=s.p[k]??={},l=p[z]||0;if(l>=mx||s.c<COST[l])return-1;const a=W(k);p[z]=l+1;const d=W(k)-a;if(l)p[z]=l;else delete p[z];return(d+.02)/COST[l]};const T=K.flatMap(k=>SLOTS.map(z=>[k,z,gain(k,z)]));for(;;){let b=null;for(const q of T)if(q[2]>0&&(!b||q[2]>b[2]))b=q;if(!b)break;const[k,z]=b,l=s.p[k][z]||0;s.c-=COST[l];n.c+=COST[l];s.p[k][z]=l+1;n.p++;for(const q of T)if(q[0]===k||q[2]>0&&s.c<COST[s.p[q[0]]?.[q[1]]||0])q[2]=gain(q[0],q[1])}
+ n.all=n.pi+n.ge+n.p+n.t;return{s,n}}
