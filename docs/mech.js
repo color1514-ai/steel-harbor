@@ -2,7 +2,7 @@
 import * as T from 'three';
 import {world} from './diorama.js';
 import {tint,LIB,loadAlly,allyMat} from './ally.js';
-import {moveGear} from './gear.js';
+import {moveGear,arm,fitMod,modC} from './gear.js';
 import {Rig,Kit} from './rig.js';
 export const SC=.7;
 const calm=false,V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),cl=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),lerp=(a,b,k)=>a+(b-a)*k,ease=k=>k*k*(3-2*k),Z0=V();
@@ -44,20 +44,20 @@ export function loadMechs({sc,tween,step}){
  class Mech{
   constructor(u){this.u=u;this.root=new T.Group;sc.add(this.root);this.root.position.copy(world(u.x,u.y));this.root.scale.setScalar(u.sc||SC);this.yaw=u.side==="ally"?Math.PI:0;this.t=Math.random()*9;this.ph=0;this.w=this.want=0;this.aim=0;this.rec=0;this.crouch=0;this.guard=0;this.lean=0;this.lift=0;this.hitT=0;this.wg=0;this.mats={};this.parts={};this.build()}
   build(){this.prongs=[];const k=this.u.k,L=LIB[k],B=L.bones,at=i=>V(...B[i][1]),G=this.G={};this.kf=!!FLY[k];this.quad=!!QUAD[k];for(const i of Object.keys(B).sort((a,b)=>a-b)){const g=G[i]=new T.Group,p=B[i][0];g.rotation.order='YXZ';g.position.copy(at(i))}for(const i in B){const p=B[i][0];if(p>=0)G[i].position.sub(at(p));(p<0?this.root:G[p]).add(G[i])}
-   const mt=this.mat=allyMat(k,this.u.side==='foe'?'e':'a');this.mats={a:mt.a,g:mt.g};this.glow={get emissiveIntensity(){return mt.glow/.8},set emissiveIntensity(v){mt.glow=v*.8}};mt.glow=2;this.addon=[];this.lv={};
+   const mt=this.mat=allyMat(k,this.u.side==='foe'?'e':'a',null,this.u.side==='ally'||!!this.u.own);this.mats={a:mt.a,g:mt.g};this.glow={get emissiveIntensity(){return mt.glow/.8},set emissiveIntensity(v){mt.glow=v*.8}};mt.glow=2;this.addon=[];this.lv={};
    if(L.v===2){this.wpn=[];this.skel=new T.Skeleton(Object.keys(B).map(i=>G[i]),Object.keys(B).map(i=>new T.Matrix4().makeTranslation(...B[i][1].map(v=>-v))))}
    for(const e of L.geo)if(!PART.test(e.grp)){const x=this.piece(e,mt.a);if(L.v===2&&(e.b===6||e.b===8))this.wpn.push(x)}
    if(this.quad){this.leg=[];this.legs4=[[9,-1,0],[12,1,Math.PI],[17,-1,Math.PI],[20,1,0]].map(([b,sd,ph])=>{const h=at(b),a=at(b+2),o=V(a.x-h.x,0,a.z-h.z).normalize();return{b:[b,b+1,b+2],sd,ph,ax:V(-o.z,0,o.x),ay:a.y}})}
    else this.leg=[[9,10,11],[12,13,14]].map(b=>{const[h,n,a]=b.map(at);return{b,t:Math.atan2(n.z-h.z,h.y-n.y),s:Math.atan2(a.z-n.z,n.y-a.y),ay:a.y}});
-   const tp=(s,b)=>({at:V(...L.tips[s][0]).sub(at(b)),ax:V(...L.tips[s][1]).normalize()});this.tipR=tp('R',6);this.tipL=tp('L',8);for(const[t,b]of[[this.tipR,6],...(k==='helix'||k==='fang'?[[this.tipL,8]]:[])]){if(L.v===2)break;const p=[],v=V();let far=-1e9;for(const m of G[b].children)if(m.isMesh){const q=m.geometry.attributes.position;for(let i=0;i<q.count;i++){v.fromBufferAttribute(q,i).multiply(m.scale);const e=v.dot(t.ax);p.push([e,v.x,v.y,v.z]);if(e>far)far=e}}const z=p.filter(e=>e[0]>far-.12);if(z.length)t.at.set(...[1,2,3].map(i=>z.reduce((n,e)=>n+e[i],0)/z.length))}this.hy=k==='levi'?3.5:at(2).y;if(L.tips.B)this.tipB={at:V(...L.tips.B[0]).sub(at(18)),ax:V(...L.tips.B[1]).normalize(),w:-2*L.tips.B[0][0]};if(L.v===2){this.fit();this.Y0=G[0].position.y;this.rig=new Rig(this,at,step);if(!this.quad)this.kit=new Kit(this,L,at)}this.pose(0)}
+   const tp=(s,b)=>({at:V(...L.tips[s][0]).sub(at(b)),ax:V(...L.tips[s][1]).normalize()});this.tipR=tp('R',6);this.tipL=tp('L',8);for(const[t,b]of[[this.tipR,6],...(k==='helix'||k==='fang'?[[this.tipL,8]]:[])]){if(L.v===2)break;const p=[],v=V();let far=-1e9;for(const m of G[b].children)if(m.isMesh){const q=m.geometry.attributes.position;for(let i=0;i<q.count;i++){v.fromBufferAttribute(q,i).multiply(m.scale);const e=v.dot(t.ax);p.push([e,v.x,v.y,v.z]);if(e>far)far=e}}const z=p.filter(e=>e[0]>far-.12);if(z.length)t.at.set(...[1,2,3].map(i=>z.reduce((n,e)=>n+e[i],0)/z.length))}this.hy=k==='levi'?3.5:at(2).y;if(L.tips.B)this.tipB={at:V(...L.tips.B[0]).sub(at(18)),ax:V(...L.tips.B[1]).normalize(),w:-2*L.tips.B[0][0]};if(L.v===2){this.fit();this.Y0=G[0].position.y;this.rig=new Rig(this,at,step);if(!this.quad){this.kit=new Kit(this,L,at);this.kat=at}}this.pose(0)}
   /** 몸통 조각은 뼈를 따라 휘고, 나머지는 뼈에 붙는다 */
-  piece(e,mat){if(!e.k){const m=mesh(e,e.gl?this.mat.g:mat);this.G[e.b].add(m);return m}const m=new T.SkinnedMesh(e.g,mat);m.castShadow=m.receiveShadow=true;m.frustumCulled=false;m.scale.setScalar(e.s);this.root.add(m);m.updateMatrix();m.bind(this.skel,m.matrix.clone());return m}
+  piece(e,mat){if(!e.k){const m=mesh(e,e.gl?this.mat.g:mat);m.position.z=e.z||0;this.G[e.b].add(m);return m}const m=new T.SkinnedMesh(e.g,mat);m.castShadow=m.receiveShadow=true;m.frustumCulled=false;m.scale.setScalar(e.s);m.position.z=e.z||0;this.root.add(m);m.updateMatrix();m.bind(this.skel,m.matrix.clone());return m}
   /** 새 기체: 부위마다 기본 모양(0)과 파츠 모양(1)을 갈아 끼운다 */
-  fit2(){const p=this.lv,L=LIB[this.u.k].geo,up=new Set(L.filter(e=>/1$/.test(e.grp)).map(e=>e.grp.slice(0,2)));for(const e of L)if(PART.test(e.grp)){const sl=e.grp.slice(0,2),l=p[sl]||0;if(+e.grp[2]?!l:l&&up.has(sl))continue;const m=this.piece(e,l>1?this.mat.x:this.mat.a);m.userData.sl=sl;this.addon.push(m)}
-   const w=p.wp||0;for(const m of this.wpn){m.userData.s??=m.scale.x;m.scale.setScalar(m.userData.s*(1+.05*w));m.material=w>1?this.mat.x:this.mat.a}}
+  fit2(){const p=this.lv,L=LIB[this.u.k].geo,up=new Set(L.filter(e=>/1$/.test(e.grp)).map(e=>e.grp.slice(0,2)));for(const e of L)if(PART.test(e.grp)){const sl=e.grp.slice(0,2),l=p[sl]||0;if(+e.grp[2]?!l:l&&up.has(sl))continue;const m=this.piece(e,l>1?this.mat.x:l?this.mat.a:this.mat.n);m.userData.sl=sl;this.addon.push(m)}
+   const w=p.wp||0;for(const m of this.wpn){m.userData.s??=m.scale.x;m.scale.setScalar(m.userData.s*(1+.05*w));m.material=this.mat.w}if(this.kit&&this.kat){const q=new Kit(this,LIB[this.u.k],this.kat,1);if(q.I){this.kit.remove();this.kit=q}}arm(this,w);fitMod(this)}
   fit(p={}){for(const m of this.addon)m.parent?.remove(m);this.addon=[];this.lv={...p};this.ex=['wp','ar','bk','lg','hd'].every(z=>p[z]>2);this.mat.u.uRs.value=this.ex?1:0;if(LIB[this.u.k].v===2)return this.fit2();for(const e of LIB[this.u.k].geo){const sl=e.grp.slice(0,2);const l=Math.min(2,p[sl]||0),x=p[sl]>2;if(l&&e.grp===sl+l){const g=new T.Group;g.userData.sl=sl;const m=mesh(e,e.gl?this.mat.g:x?this.mat.x:this.mat.a);if(x)m.scale.multiplyScalar(1.09);g.add(m);this.G[e.b].add(g);this.addon.push(g)}}}
   /** 도색: 색과 세기. 벗겨진 자국과 때는 그대로 남는다 */
-  paint(i){tint(this.mat.u,this.u.k,i|0)}
+  paint(i){this.pt=i|0;tint(this.mat.u,this.u.k,i|0);modC(this,this.pt)}
   get pos(){return this.root.position}
   chest(){return V(this.pos.x,this.pos.y+this.hy*(this.quad?1:.86)*this.root.scale.y,this.pos.z)}
   muzzle(s){if(s==='back')return this.G[18].localToWorld(this.tipB.at.clone().add(V((this.flip=!this.flip)?this.tipB.w:0,0,0)));const g=this.G[s==='armR'?6:8];return g.localToWorld((s==='armR'?this.tipR:this.tipL).at.clone())}
@@ -91,5 +91,5 @@ export function loadMechs({sc,tween,step}){
     if(w>.5&&this['st'+i]>0&&sw===0)step(this,G[l.b[2]].getWorldPosition(V()));this['st'+i]=sw}}
   async turn(p,d=.32){const a=this.yaw,q=Math.atan2(p.x-this.pos.x,p.z-this.pos.z);let k=((q-a+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;if(Math.abs(k)<.02)return;await tween(d*Math.min(1,.4+Math.abs(k)/2),t=>this.yaw=a+k*ease(t))}
 
-  remove(){sc.remove(this.root);this.kit?.remove();this.skel?.dispose();for(const s in this.mats)this.mats[s].dispose();for(const q of this.ext||[])q.userData.own?.forEach(x=>x.dispose());this.gl2?.forEach(x=>x.dispose());this.gm?.dispose();this.gw?.dispose()}}
+  remove(){sc.remove(this.root);this.kit?.remove();this.skel?.dispose();for(const s in this.mats)this.mats[s].dispose();for(const q of this.ext||[])q.userData.own?.forEach(x=>x.dispose());this.gl2?.forEach(x=>x.dispose());this.gm?.dispose();this.md?.dispose();this.gw?.dispose()}}
  return{Mech}}

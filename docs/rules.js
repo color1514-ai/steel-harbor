@@ -54,6 +54,25 @@ export const MAPS=[
  {ch:6,set:'deck',t:'boss',c:['fast',8],tg:'obli',bh:5.8,duel:1,last:99,pw:1,hp:15,dm:7,g:['W..=..W','...=...','.C.=.C.','...=...','O..=..O','...=...','...=...','.C.=.C.','...=...','...=...','W..=..W'],a:[[2,9],[4,9],[1,8],[5,8]],e:[['obli',3,1],['wrai',5,1],['howl',1,1]],sp:{2:[['phan',0,1],['tara',6,2]],3:[['wrai',0,3]],4:[['aegis',4,0],['fang',5,0]],5:[['tara',3,0]],6:[['wrai',6,1],['phan',1,0]]}},
  {ch:7,set:'city',t:'item',c:['lost',5],it:[[0,0],[8,0],[4,2],[0,5]],last:8,pw:12,hp:26,dm:8,g:['...=.=...','.C.=.=.B.','...=.=...','=========','.T.=.=.C.','...=O=...','.P.=.=.S.','=========','.C.....C.','.........'],a:[[3,9],[5,9],[2,8],[6,8]],e:[['wrai',4,1],['aegis',2,1],['anch',6,2],['howl',8,1]],sp:{2:[['phan',0,1],['tara',8,2]],3:[['wrai',2,0]],4:[['spec',6,0]],5:[['aegis',0,2],['fang',7,0]]}},
  {ch:7,set:'port',t:'boss',c:['alive'],tg:'heli',bh:5.9,duel:1,last:99,pw:1,hp:16,dm:8,g:['..=...=..','.C=...=C.','..=.O.=..','=========','O.=...=.O','..=.C.=..','.C=...=C.','=========','..=...=..','.........'],a:[[3,8],[5,8],[4,8],[4,9]],e:[['heli',4,1],['aegis',6,2],['wrai',2,2]],sp:{2:[['phan',0,0],['tara',8,2]],3:[['howl',8,0]],4:[['wrai',0,2],['fang',7,0]],5:[['anch',3,0]],6:[['aegis',5,0],['phan',8,1]],7:[['wrai',0,0]]}}];
+/* 넓힌 전장: 번호마다 [오른쪽(또는 왼쪽)으로 민 칸, 아래로 민 칸, 우리 편을 더 내린 칸, 새 지도]. 맨 윗줄에서 나오던 적은 새 맨 윗줄에서 나온다 */
+const pad=(g,l,r,t,b)=>[...t,...g.map((q,i)=>(l[i]||'')+q+(r[i]||'')),...b],BIG=[
+ g=>[0,1,0,pad(g,[],['..','C.','..','==','..','..','.C','..'],['..=.....'],['.....=..'])],
+ g=>[0,1,0,pad(g,[],[],['..=.....'],['..C..=..','.....=..'])],
+ g=>[1,0,0,pad(g,'....C.....',[...'......C...'],[],['...=...'])],
+ g=>[0,1,0,pad(g,[],[],['..=..=..'],['..=..=..'])],
+ g=>[0,1,0,pad(g,[],'....=...',['...=....'],['........'])],
+ ()=>[1,1,0,['W.......W','....C....','.........','.C..O..C.','....=....','..C...C..','..O...O..','.........','....C....','W.......W']],
+ g=>[0,1,0,pad(g,[],[],['..=...=..'],['..=.C.=..','..=...=..'])],
+ g=>[1,0,0,pad(g,'....C......','.....C.....',[],['...==...'])],
+ g=>[0,1,0,pad(g,[],[],['..=...=..'],['..=...=..'])],
+ ()=>[1,0,0,['W...=...W','....=....','..C.=.C..','....=....','.C..=.O..','..O.=....','....=..C.','..C.=.C..','....=....','....=....','W...=...W']],
+ g=>[0,1,0,pad(g,[],'...=...C.',['...=.....'],['.........'])],
+ g=>[0,1,0,pad(g,[],[],['...===...'],['.........'])],
+ ()=>[0,1,0,['W......W','........','..C..C..','...==...','O.====.O','..====..','...==...','..C..C..','........','W......W']],
+ ()=>[1,0,1,['W...=...W','....=....','..C.=.C..','....=....','.O..=..O.','....=....','C...=...C','....=....','..C.=.C..','....=....','....=....','W...=...W']],
+ g=>[0,1,0,pad(g,[],[],['...=.=...'],[])],
+ g=>[0,1,0,pad(g,[],[],['..=...=..'],[])]];
+MAPS.forEach((q,i)=>{const[dx,dy,da,g]=BIG[i](q.g),mv=([x,y],k=0)=>[x+dx,y+dy+k];q.g=g;q.a=q.a.map(p=>mv(p,da));q.e=q.e.map(([k,...p])=>[k,...mv(p)]);for(const t in q.sp)q.sp[t]=q.sp[t].map(([k,x,y])=>[k,x+dx,y?y+dy:0]);if(q.it)q.it=q.it.map(p=>mv(p))});
 MAPS.forEach((q,i)=>{const c=CH[q.ch];q.id=c.id;q.n=c.n;q.tm=c.t;q.st=i%2+1;q.k=`${q.ch+1}-${q.st}`});
 /** 기습 작전: 이긴 횟수(w)와 씨앗(sd), 우리 레벨(lv)로 전장을 새로 짠다. 같은 값이면 늘 같은 전장 */
 /** 전장마다 어울리는 우리 팀의 힘. 이보다 많이 강하면 정예 적이 나와 적도 함께 강해진다 */
@@ -63,7 +82,7 @@ export const EN=16,gen=({w=0,sd=1,lv=5})=>{let q=(sd*7919+w*104729+11)%214748364
  const it=t==='item'?Array.from({length:3},take):undefined,last=du?99:{hold:4,item:6}[t],c=pk(du?[['alive'],['noult'],['fast',t==='boss'?7:6]]:[['safe'],['lost',3],['noult'],['fast',last-1]]),h=CH[r()*8|0];return MAPS[EN]={ch:8,set:B.set,duel:du?1:0,t,c:t==='hold'&&c[0]==='fast'?['lost',2]:c,it,tg,bh:tg==='levi'?3.4:tg==='colo'?3.8:tg==='obli'||tg==='heli'?4:4.2,last,pw:7+(lv>6)+(tg==='levi'||tg==='colo'||tg==='obli'||tg==='heli')*3,hp:Math.round(lv*lv*.19+w*1.3),dm:Math.max(0,Math.round(lv*.52-1.2+w*.24)),g,a,e,sp,id:h.id,n:'기습 작전',tm:h.t,st:w%2+1,k:w+1+'번째'}};
 /** 보스 러시: 우두머리 다섯이 하나씩 온다. 앞의 것을 쓰러뜨리면 바로 다음이 내려온다 */
 export const RUSH=['spec','levi','colo','obli','heli'],GUARD=[['phan',1,2],['fang',6,2],['tara',1,2],['phan',6,2],['fang',1,2]],
- rush=lv=>MAPS[EN]={ch:8,set:'deck',duel:1,t:'rush',c:['alive'],tg:'spec',bh:5.4,last:99,pw:1,hp:Math.round(lv*lv*.12),dm:Math.round(lv*.62-.6),g:['...==...','.C.==.C.','...==...','O..==..O','========','.C.==.C.','...==...','....C...','........'],a:[[2,7],[3,6],[5,6],[5,8]],e:[['spec',3,1],['fang',6,2]],sp:{},id:'moon',n:'보스 러시',tm:'붉은 달이 뜬 밤',st:1,k:''};
+ rush=lv=>MAPS[EN]={ch:8,set:'deck',duel:1,t:'rush',c:['alive'],tg:'spec',bh:5.4,last:99,pw:1,hp:Math.round(lv*lv*.12),dm:Math.round(lv*.62-.6),g:['...==...','.C.==.C.','...==...','O..==..O','========','.C.==.C.','...==...','........','....C...','........','........'],a:[[2,8],[3,7],[5,7],[5,9]],e:[['spec',3,1],['fang',6,2]],sp:{},id:'moon',n:'보스 러시',tm:'붉은 달이 뜬 밤',st:1,k:''};
 /** 전장 크기를 바꾼다. 챕터가 오를수록 넓어진다 */
 export const use=q=>{W=q.g[0].length;H=q.g.length};
 const isB=c=>c&&'BSTP'.includes(c),TEAM=['valk','saber','atlas','helix'];
@@ -78,7 +97,8 @@ const wall=c=>c==='C'||c==='O'||isB(c);
 /** 연료통이 터지면 네 이웃이 함께 다친다. 이웃이 연료통이면 이어서 터진다 */
 export const blast=s=>2+MAPS[s.m].ch%8+(s.lv||0);
 function blow(s,x,y,ev,from){s.g[y][x]='.';s.blows=(s.blows||0)+1;ev.push({t:'blow',x,y});for(const[a,b]of DIR){const X=x+a,Y=y+b;if(inB(X,Y))hurt(s,X,Y,s.b[X+','+Y]>0?1:blast(s),ev,from)}}
-export function reach(s,u){const D={[u.x+','+u.y]:0},Q=[[u.x,u.y]],F={};if(u.mvd||u.act)return{D,F};while(Q.length){const[x,y]=Q.shift(),d=D[x+','+y];if(d>=u.mv)continue;for(const[a,b]of DIR){const X=x+a,Y=y+b,k=X+','+Y;if(!inB(X,Y)||k in D||!u.fly&&(wall(s.g[Y][X])||s.g[Y][X]==='W'))continue;const o=at(s,X,Y);if(o&&o.side!==u.side&&!u.fly)continue;D[k]=d+1;F[k]=[x,y];Q.push([X,Y])}}for(const k in D){const[x,y]=k.split(',').map(Number),o=at(s,x,y);if(o&&o!==u||u.fly&&(wall(s.g[y][x])||s.g[y][x]==='W'))delete D[k]}return{D,F}}
+/** 갈 수 있는 칸. 먼저 같은 편을 비켜 가는 길을 찾고, 그래야만 닿는 칸은 같은 편을 뛰어넘어 간다 */
+export function reach(s,u){const D={[u.x+','+u.y]:0},F={};if(u.mvd||u.act)return{D,F};const go=hop=>{const E={[u.x+','+u.y]:0},Q=[[u.x,u.y]],P={};while(Q.length){const[x,y]=Q.shift(),d=E[x+','+y];if(d>=u.mv)continue;for(const[a,b]of DIR){const X=x+a,Y=y+b,k=X+','+Y;if(!inB(X,Y)||k in E||!u.fly&&(wall(s.g[Y][X])||s.g[Y][X]==='W'))continue;const o=at(s,X,Y);if(o&&!u.fly&&(!hop||o.side!==u.side))continue;E[k]=d+1;P[k]=[x,y];Q.push([X,Y])}}for(const k in E)if(!(k in D)){D[k]=E[k];F[k]=P[k]}};go(0);if(!u.fly)go(1);for(const k in D){const[x,y]=k.split(',').map(Number),o=at(s,x,y);if(o&&o!==u||u.fly&&(wall(s.g[y][x])||s.g[y][x]==='W'))delete D[k]}return{D,F}}
 export const path=(F,x,y)=>{const p=[[x,y]];while(F[p[0]+''])p.unshift(F[p[0]+'']);return p};
 /** 가장 먼저 맞는 칸. 근접은 옆 칸, 총은 일직선의 첫 장애물, 미사일은 2~4칸 너머 */
 export function aim(s,u,x,y,d,dist=1){const[a,b]=DIR[d],w=arm(s,u,x,y,d,dist);if(w==='stab'||w==='shot'){const f=first(s,u,x,y,d);return f&&(w==='stab'?f[2]<3:f[2]>2)?[f[0],f[1]]:null}if(w==='claw'||w==='blade'||w==='lance'||w==='flame'||w==='scythe')return inB(x+a,y+b)?[x+a,y+b]:null;if(w==='missile')return inB(x+a*dist,y+b*dist)?[x+a*dist,y+b*dist]:null;
@@ -87,16 +107,18 @@ export function aim(s,u,x,y,d,dist=1){const[a,b]=DIR[d],w=arm(s,u,x,y,d,dist);if
 /** 우두머리 필살기: [이름, 번지는 칸 수]. 반쯤 부서지면 한 턴 힘을 모았다가 다음 턴에 터뜨린다 */
 export const MEGA={spec:['블러드 러시',1],levi:['전탄 발사',2],colo:['용광로 포격',2],obli:['이클립스 드라이브',2],heli:['솔라 저지먼트',2]};
 const RING=[0,1,2,3].flatMap(i=>[DIR[i],[DIR[i][0]+DIR[(i+1)%4][0],DIR[i][1]+DIR[(i+1)%4][1]]]);
+/** 비스듬한 칸까지 날이 지나갈 틈이 있는지: 모서리에 벽이 있거나 양쪽을 같은 편이 막으면 못 지나간다 */
+const gap=(s,u,x,y,X,Y)=>{const w=(a,b)=>inB(a,b)&&wall(s.g[b][a]),m=(a,b)=>at(s,a,b)?.side===u.side;return!w(X,y)&&!w(x,Y)&&!(m(X,y)&&m(x,Y))};
 export function hits(s,u,x,y,d,dist=1){if(u.big)return u.big.map(([X,Y])=>[X,Y,s.b[X+','+Y]?1:u.dmg+2,0]).filter(q=>at(s,q[0],q[1])?.side!==u.side);
- const w=arm(s,u,x,y,d,dist),n0=w===u.wp?u.dmg:altDmg(u);/* 녹스의 대검(scythe): 둘레 여덟 칸의 적만 벤다. 가까이 선 적부터 */if(w==='scythe'){const L=RING.map((_,i)=>RING[(i+d*2)%8]).map(([a,b])=>[x+a,y+b,a&&b?Math.max(1,Math.round(n0*.6)):n0,1]);if(u.reach)for(const[a,b]of DIR)if(inB(x+a,y+b)&&!wall(s.g[y+b][x+a])&&!(at(s,x+a,y+b)?.side===u.side))L.push([x+a*2,y+b*2,n0,1]);return L.filter(q=>{const o=at(s,q[0],q[1]);return o&&o.side!==u.side})}const t=aim(s,u,x,y,d,dist);if(!t)return[];/* 우리 로봇은 우리 로봇을 뚫고 때리지 않는다 */const pal=(X,Y)=>{const o=at(s,X,Y);return!!o&&o!==u&&o.side===u.side};if(u.side==='a'&&w!=='missile'&&pal(...t))return[];const rl=w==='rail'||w==='lance',L=[[t[0],t[1],n0,rl&&at(s,...t)?.side===u.side?1:0]],[a,b]=DIR[d];
+ const w=arm(s,u,x,y,d,dist),n0=w===u.wp?u.dmg:altDmg(u);/* 녹스의 대검(scythe): 둘레 여덟 칸의 적만 벤다. 가까이 선 적부터 */if(w==='scythe'){const L=RING.map((_,i)=>RING[(i+d*2)%8]).map(([a,b])=>[x+a,y+b,a&&b?Math.max(1,Math.round(n0*.6)):n0,1]);if(u.reach)for(const[a,b]of DIR)if(inB(x+a,y+b)&&!wall(s.g[y+b][x+a])&&!(at(s,x+a,y+b)?.side===u.side))L.push([x+a*2,y+b*2,n0,1]);return L.filter(q=>{const o=at(s,q[0],q[1]);return o&&o.side!==u.side&&(q[0]===x||q[1]===y||gap(s,u,x,y,q[0],q[1]))})}const t=aim(s,u,x,y,d,dist);if(!t)return[];/* 우리 로봇은 우리 로봇을 뚫고 때리지 않는다 */const pal=(X,Y)=>{const o=at(s,X,Y);return!!o&&o!==u&&o.side===u.side};if(u.side==='a'&&w!=='missile'&&pal(...t))return[];const hard=wall(s.g[t[1]][t[0]]),rl=w==='rail'||w==='lance',L=[[t[0],t[1],n0,rl&&at(s,...t)?.side===u.side?1:0]],[a,b]=DIR[d];
  if(w==='stab'&&u.k==='orion'&&Math.abs(t[0]-x)+Math.abs(t[1]-y)===1&&!wall(s.g[t[1]][t[0]])&&!pal(x+a*2,y+b*2))L.push([x+a*2,y+b*2,n0,1]);
- if(w==='blade'){for(const q of[-1,1])L.push([x+a+b*q,y+b+a*q,Math.max(1,n0-1),1]);if(u.reach&&inB(x+a*2,y+b*2)&&!wall(s.g[y+b]?.[x+a]))L.push([x+a*2,y+b*2,n0,1])}
+ if(w==='blade'){for(const q of[-1,1])if(gap(s,u,x,y,x+a+b*q,y+b+a*q))L.push([x+a+b*q,y+b+a*q,Math.max(1,n0-1),1]);if(u.reach&&inB(x+a*2,y+b*2)&&!hard&&!pal(...t))L.push([x+a*2,y+b*2,n0,1])}
  if(w==='lance')for(let i=2,X=x+a,Y=y+b;i<3+(u.reach||0)&&inB(X,Y)&&!wall(s.g[Y][X])&&!pal(X,Y);i++){X+=a;Y+=b;if(inB(X,Y))L.push([X,Y,n0,s.g[Y][X]==='O'?0:1])}
- if(w==='flame'&&!wall(s.g[t[1]][t[0]]))for(let i=2;i<3+(u.reach||0)&&!pal(x+a*(i-1),y+b*(i-1));i++)for(const q of[0,-1,1])L.push([x+a*i+b*q,y+b*i+a*q,Math.max(1,n0-1),1]);
- if(u.area&&w===u.wp)for(const[p,q]of DIR)L.push([t[0]+p,t[1]+q,Math.ceil(n0/2),0]);
+ if(w==='flame'&&!hard)for(let i=2;i<3+(u.reach||0)&&!pal(x+a*(i-1),y+b*(i-1))&&!(inB(x+a*(i-1),y+b*(i-1))&&wall(s.g[y+b*(i-1)][x+a*(i-1)]));i++)for(const q of[0,-1,1])if(!q||(X=>!inB(...X)||!wall(s.g[X[1]][X[0]])&&!pal(...X))([x+a*(i-1)+b*q,y+b*(i-1)+a*q]))L.push([x+a*i+b*q,y+b*i+a*q,Math.max(1,n0-1),1]);
+ if(u.area&&w===u.wp&&(!hard||w==='missile'))for(const[p,q]of DIR)L.push([t[0]+p,t[1]+q,Math.ceil(n0/2),0]);
  if(w==='missile'&&u.splash)for(const[p,q]of DIR)L.push([t[0]+p,t[1]+q,u.splash,1]);
- if(w===u.wp&&(u.line||u.pierce)){let X=t[0],Y=t[1];while(!wall(s.g[Y][X])&&inB(X+a,Y+b)){X+=a;Y+=b;const o=at(s,X,Y),w=wall(s.g[Y][X]);if(u.side==='a'&&o&&o.side==='a')break;if(rl){if(o||s.g[Y][X]==='O')L.push([X,Y,n0,o?1:0])}else if(u.line)L.push([X,Y,n0,0]);else if(o){L.push([X,Y,n0,1]);break}if(w)break}}
- if(u.wide&&w===u.wp)for(const[X,Y]of L.slice())for(const q of[-1,1]){const A=X+b*q,B=Y+a*q;if(inB(A,B)&&!wall(s.g[B][A])&&!L.some(z=>z[0]===A&&z[1]===B)&&!(A===x&&B===y))L.push([A,B,Math.ceil(n0/2),0])}
+ if(w===u.wp&&(u.line||u.pierce)&&!pal(...t)){let X=t[0],Y=t[1];while(!wall(s.g[Y][X])&&inB(X+a,Y+b)){X+=a;Y+=b;const o=at(s,X,Y),w=wall(s.g[Y][X]);if(o&&o.side===u.side)break;if(rl){if(o||s.g[Y][X]==='O')L.push([X,Y,n0,o?1:0])}else if(u.line)L.push([X,Y,n0,0]);else if(o){L.push([X,Y,n0,1]);break}if(w)break}}
+ if(u.wide&&w===u.wp&&!hard)for(const[X,Y]of L.slice())for(const q of[-1,1]){const A=X+b*q,B=Y+a*q;if(inB(A,B)&&!wall(s.g[B][A])&&!L.some(z=>z[0]===A&&z[1]===B)&&!(A===x&&B===y))L.push([A,B,Math.ceil(n0/2),0,1])}
  return L.filter(q=>inB(q[0],q[1])&&(!q[3]||(o=>o&&o.side!==u.side)(at(s,q[0],q[1]))))}
 /** 화상: 다음 차례가 되면 한 번 더 다친다 */
 export const burnOf=u=>1+(u.dmg>>2)+(u.bn||0);
@@ -104,12 +126,12 @@ function hurt(s,x,y,n,ev,from){const o=at(s,x,y),k=x+','+y;if(o){if(o.grd>0){con
 function push(s,x,y,d,ev,from){const o=at(s,x,y);if(!o)return;if(o.heavy){ev.push({t:'hold',id:o.id});return}const X=x+DIR[d][0],Y=y+DIR[d][1];if(!inB(X,Y))return;if(at(s,X,Y)||wall(s.g[Y][X])){ev.push({t:'bump',id:o.id,x:X,y:Y});if(from.side==='a'&&o.side==='e')s.bumps++;hurt(s,X,Y,1,ev,from);if(o.hp>0)hurt(s,x,y,1+(o.side!==from.side?from.bump||0:0),ev,from);return}
  o.x=X;o.y=Y;ev.push({t:'push',id:o.id,x:X,y:Y});if(s.g[Y][X]==='W'){o.hp=0;if(o.side==='e'){s.kills++;s.dk[o.k]=(s.dk[o.k]||0)+1;if(from.side==='a')s.sunk++;if(from.side==='a')s.by[from.k]=(s.by[from.k]||0)+1;s.gz=Math.min(OD,s.gz+1)}ev.push({t:'sink',id:o.id});return}return 1}
 /** 레일건 빛줄기가 멈추는 칸: 벽이나 전장 끝 */
-const far=(s,u,d)=>{const[a,b]=DIR[d];let X=u.x,Y=u.y;while(inB(X+a,Y+b)){X+=a;Y+=b;if(wall(s.g[Y][X]))break}return[X,Y]};
+const far=(s,u,d)=>{const[a,b]=DIR[d];let X=u.x,Y=u.y;while(inB(X+a,Y+b)){if(at(s,X+a,Y+b)?.side===u.side)break;X+=a;Y+=b;if(wall(s.g[Y][X]))break}return[X,Y]};
 /** 반격: 맞고 버틴 상대가 절반 힘으로 되받아친다. 기체 결전에서만, 한 기체가 한 턴에 한 번(우두머리는 두 번). 멈췄거나 필살기를 모으는 중이면 못 한다. 닿는 무기가 있어야 한다 */
 export const backDmg=(s,t,u)=>{let b=null;if(!s.duel||(t.cb||0)>=(KIND[t.k].boss?2:1)||t.big||t.hp<=0||u.hp<=0||t.side===u.side)return b;for(let d=0;d<4;d++)for(const r of RNG(t))for(const[X,Y,n]of hits(s,t,t.x,t.y,d,r))if(X===u.x&&Y===u.y&&(!b||n>b.n))b={n,d,w:arm(s,t,t.x,t.y,d,r)};if(b)b.n=Math.max(1,b.n>>1);return b};
 function back(s,u,ev){const T=[...new Set(ev.filter(e=>e.t==='hit'||e.t==='guard').map(e=>e.id))].map(id=>by(s,id)).filter(Boolean);for(const t of T){const b=backDmg(s,t,u);if(!b)continue;t.cb=(t.cb||0)+1;ev.push({t:'back',id:t.id,to:u.id},{t:'fire',id:t.id,x:u.x,y:u.y,w:b.w,d:b.d,end:[u.x,u.y],cells:[[u.x,u.y]]});hurt(s,u.x,u.y,b.n,ev,t);return}}
 /** 공격 한 번. 아군이면 행동을 마친 것으로 적는다 */
-export function attack(s,u,d,dist=1){const w=arm(s,u,u.x,u.y,d,dist),L=hits(s,u,u.x,u.y,d,dist),ev=[],k0=s.kills,B=u.big;if(L.length){const[x,y]=B?B[0]:L[0];ev.push({t:'fire',id:u.id,x,y,w:B?'mega':w,d,end:w==='rail'?far(s,u,d):L[L.length-1].slice(0,2),cells:L.map(q=>[q[0],q[1]])});for(const[X,Y,n]of L){const o=at(s,X,Y);hurt(s,X,Y,n+(u.fs&&o&&o.side!==u.side&&o.hp===o.max?u.fs:0),ev,u)}
+export function attack(s,u,d,dist=1){const w=arm(s,u,u.x,u.y,d,dist),L=hits(s,u,u.x,u.y,d,dist),ev=[],k0=s.kills,B=u.big;if(L.length){const[x,y]=B?B[0]:L[0];ev.push({t:'fire',id:u.id,x,y,w:B?'mega':w,d,end:w==='rail'?far(s,u,d):(L.findLast(q=>!q[4]&&(DIR[d][0]?q[1]===u.y:q[0]===u.x))||L[0]).slice(0,2),cells:L.map(q=>[q[0],q[1]])});for(const[X,Y,n]of L){const o=at(s,X,Y);hurt(s,X,Y,n+(u.fs&&o&&o.side!==u.side&&o.hp===o.max?u.fs:0),ev,u)}
   if(w==='missile'){if(u.side==='a')DIR.forEach(([a,b],i)=>{if(!(x+a===u.x&&y+b===u.y))push(s,x+a,y+b,i,ev,u)})}else if(u.side==='a'&&w!=='blade'&&w!=='rail'&&w!=='lance'&&w!=='flame'&&w!=='scythe'&&w!=='shot'&&!(w==='stab'&&u.k==='orion')){if(push(s,x,y,d,ev,u)&&u.shove&&u.hp>0)push(s,x+DIR[d][0],y+DIR[d][1],d,ev,u)}}
  if(w==='flame')for(const h of ev)if(h.t==='hit'){const o=by(s,h.id);if(o&&o.side!==u.side&&o.hp>0)o.burn=Math.max(o.burn||0,burnOf(u))}
  /* 협공: 맞은 적 바로 옆에 우리 로봇이 있으면 한 번 거든다 */if(u.side==='a')for(const h of ev.filter(e=>e.t==='hit'||e.t==='guard')){const o=by(s,h.id);if(!o||o.side==='a'||o.hp<=0)continue;const pw=a=>a.duo?a.dmg:Math.max(1,a.dmg>>1),a=DIR.map(([p,q])=>at(s,o.x+p,o.y+q)).filter(q=>q&&q!==u&&q.side==='a').sort((p,q)=>pw(q)-pw(p))[0];if(a){ev.push({t:'duo',id:a.id,to:o.id});hurt(s,o.x,o.y,pw(a),ev,a);s.duos=(s.duos||0)+1;break}}
@@ -123,11 +145,11 @@ export const grap=(s,a,e)=>!!(s.duel&&a&&e&&a.side==='a'&&e.side==='e'&&(KIND[e.
 export function clash(s,a,e,w){const ev=[];e.gr=1;if(w>0){hurt(s,e.x,e.y,Math.ceil(a.dmg*1.6),ev,a);if(e.hp>0){e.dir=-1;e.lock=e.big=null;e.cb=9;ev.push({t:'stun',id:e.id})}s.gz=Math.min(OD,s.gz+1)}else if(w<0){const n=Math.min(a.hp+a.grd-1,Math.ceil(e.dmg*.6));if(n>0)hurt(s,a.x,a.y,n,ev,e)}s.u=s.u.filter(o=>o.hp>0);return ev}
 export const canUlt=(s,u)=>!!u&&u.side==='a'&&u.hp>0&&s.gz>=GM&&s.u.some(e=>e.side==='e');
 /** 하이퍼 레일이 지나갈 방향: 기체에서 뻗은 줄 가까이에 적이 가장 많은 쪽. 가까운 적부터 */
-const lane=(s,u,T)=>{let B=null;for(const c of T){const n=Math.hypot(c.x-u.x,c.y-u.y)||1,a=(c.x-u.x)/n,b=(c.y-u.y)/n,L=T.map(e=>[(e.x-u.x)*a+(e.y-u.y)*b,Math.abs((e.x-u.x)*b-(e.y-u.y)*a),e]).filter(q=>q[0]>0&&q[1]<.8),v=L.length*10+L.filter(q=>q[2].dir>=0).length*2+L.reduce((p,q)=>p+q[2].hp,0)*.2;if(!B||v>B.v)B={v,L:L.sort((p,q)=>p[0]-q[0]).map(q=>q[2])}}return B.L};
+const lane=(s,u,T)=>{let B=null;for(const c of T){const n=Math.hypot(c.x-u.x,c.y-u.y)||1,a=(c.x-u.x)/n,b=(c.y-u.y)/n,L=T.map(e=>[(e.x-u.x)*a+(e.y-u.y)*b,Math.abs((e.x-u.x)*b-(e.y-u.y)*a),e]).filter(q=>q[0]>0&&q[1]<.8),v=L.length*10+L.filter(q=>q[2].dir>=0).length*2+L.reduce((p,q)=>p+q[2].hp,0)*.2;if(!B||v>B.v)B={v,L:L.sort((p,q)=>p[0]-q[0]).map(q=>q[2])}}/* 한 줄에 하나뿐이면 가장 튼튼한 적을 하나 더 겨눈다 */if(B.L.length<2){const o=T.find(e=>!B.L.includes(e));if(o)B.L.push(o)}return B.L};
 /** 제니스가 내리꽂을 곳: 두 칸 안에 적이 가장 많은 자리 */
-const crowd=(s,T)=>{let B=null;for(const c of T){const L=T.filter(e=>Math.abs(e.x-c.x)+Math.abs(e.y-c.y)<3),v=L.length*10+L.filter(e=>e.dir>=0).length*3+c.hp*.1;if(!B||v>B.v)B={v,L:[c,...L.filter(e=>e!==c)]}}return B.L};
-export const ultDmg=u=>({valk:u.dmg*2+3+u.ur*2,saber:u.dmg+1+u.ur,atlas:Math.ceil(u.dmg*.8)+u.ur,helix:Math.ceil(u.dmg*.7)+u.ur,orion:u.dmg+3+u.ur*2,igni:u.dmg+u.ur,zeni:u.dmg+4+u.ur*2,nox:u.dmg+2+u.ur})[u.k];
-export function ult(s,u){const T=s.u.filter(e=>e.side==='e').sort((a,b)=>b.hp-a.hp||(b.dir>=0)-(a.dir>=0)),n=ultDmg(u),L=u.k==='valk'?T.slice(0,1):u.k==='saber'?T.slice(0,3):u.k==='zeni'?crowd(s,T):u.k==='orion'?lane(s,u,T):u.k==='igni'?T.sort((a,b)=>Math.hypot(a.x-u.x,a.y-u.y)-Math.hypot(b.x-u.x,b.y-u.y)).slice(0,4):u.k==='nox'?T.sort((a,b)=>a.hp-b.hp).slice(0,5):T,out=[],gl=Math.max(0,s.gz-GM);s.ults++;/* 필살기는 행동을 쓰지 않는다. 이미 움직인 로봇도 쓸 수 있다 */for(const t of L){const ev=[];hurt(s,t.x,t.y,n,ev,u);if(u.k==='igni'&&t.hp>0)t.burn=burnOf(u)*2;if(u.k==='valk')for(const e of T)if(e!==t&&Math.abs(e.x-t.x)+Math.abs(e.y-t.y)===1&&e.hp>0)hurt(s,e.x,e.y,2+u.ur,ev,u);out.push({to:{id:t.id,x:t.x,y:t.y},ev})}if(u.k==='nox'){const c=L.filter(t=>t.hp<=0).length;if(c&&u.hp<u.max){u.hp=Math.min(u.max,u.hp+c*2);out[out.length-1].ev.push({t:'mend',id:u.id})}}s.gz=gl;s.u=s.u.filter(o=>o.hp>0);return{id:u.id,L:out,to:out[0].to,ev:out[0].ev}}
+const crowd=(s,T)=>{let B=null;for(const c of T){const L=T.filter(e=>Math.abs(e.x-c.x)+Math.abs(e.y-c.y)<4),v=L.length*10+L.filter(e=>e.dir>=0).length*3+c.hp*.1;if(!B||v>B.v)B={v,L:[c,...L.filter(e=>e!==c)]}}return B.L};
+export const ultDmg=u=>({valk:u.dmg*3+4+u.ur*2,saber:u.dmg+2+u.ur,atlas:Math.ceil(u.dmg*.9)+u.ur,helix:Math.ceil(u.dmg*.9)+u.ur,orion:u.dmg*2+2+u.ur*2,igni:u.dmg+u.ur,zeni:u.dmg+2+u.ur,nox:u.dmg+2+u.ur})[u.k];
+export function ult(s,u){const T=s.u.filter(e=>e.side==='e').sort((a,b)=>b.hp-a.hp||(b.dir>=0)-(a.dir>=0)),n=ultDmg(u),L=u.k==='valk'?T.slice(0,1):u.k==='saber'?T.slice(0,3):u.k==='zeni'?crowd(s,T):u.k==='orion'?lane(s,u,T):u.k==='igni'?T.sort((a,b)=>Math.hypot(a.x-u.x,a.y-u.y)-Math.hypot(b.x-u.x,b.y-u.y)).slice(0,4):u.k==='nox'?T.sort((a,b)=>a.hp-b.hp).slice(0,5):T,out=[],gl=Math.max(0,s.gz-GM);s.ults++;/* 필살기는 행동을 쓰지 않는다. 이미 움직인 로봇도 쓸 수 있다 */for(const t of L){const ev=[];hurt(s,t.x,t.y,u.k==='zeni'&&t===L[0]?Math.round(n*1.25):n,ev,u);if(u.k==='igni'&&t.hp>0)t.burn=burnOf(u)*2;if(u.k==='valk')for(const e of T)if(e!==t&&Math.abs(e.x-t.x)+Math.abs(e.y-t.y)===1&&e.hp>0)hurt(s,e.x,e.y,u.dmg,ev,u);out.push({to:{id:t.id,x:t.x,y:t.y},ev})}if(u.k==='nox'){const c=L.filter(t=>t.hp<=0).length;if(c&&u.hp<u.max){u.hp=Math.min(u.max,u.hp+c*2);out[out.length-1].ev.push({t:'mend',id:u.id})}}s.gz=gl;s.u=s.u.filter(o=>o.hp>0);return{id:u.id,L:out,to:out[0].to,ev:out[0].ev}}
 /** 오버드라이브: 게이지 여덟 칸을 모두 쓰고 서 있는 기체가 다 같이 모든 적을 때린다. 누구의 차례도 쓰지 않는다 */
 export const canOver=s=>s.gz>=OD&&s.u.filter(u=>u.side==='a').length>1&&s.u.some(e=>e.side==='e');
 export const overDmg=s=>Math.ceil(s.u.filter(u=>u.side==='a').reduce((a,u)=>a+u.dmg+u.ur,0)*.6)+1;
@@ -151,7 +173,7 @@ export const grab=(s,u)=>{if(u.side!=='a'||!s.it.length)return 0;const i=s.it.fi
 export const CHAL={lost:['건물 피해 N 이하로 이기기',(s,n)=>s.lost<=n],safe:['건물 피해 없이 이기기',s=>!s.lost],fast:['N턴 안에 끝내기',(s,n)=>Math.min(s.turn,s.last)<=n],sink:['적을 바다에 빠뜨리기',(s,n)=>s.sunk>=n],noult:['필살기 없이 이기기',s=>!s.ults],alive:['로봇을 모두 지키기',s=>s.u.filter(u=>u.side==='a').length===4],bump:['적을 N번 부딪히게 하기',(s,n)=>s.bumps>=n]};
 /** 관제실에서 오는 무전 한 줄 */
 export const RADIO=['녹슨 기계들이 부두로 올라온다. 건물부터 지켜라.','보급선이 상자를 떨어뜨렸다. 적보다 먼저 실어라.','해 지기 전에 도크를 되찾는다. 하나도 남기지 마라.','포격이 시작됐다. 지원이 올 때까지 버텨라.','항구가 정전됐다. 빗속에서 비상 부품을 챙겨라.','지휘기 스펙터 확인. 저놈만 잡으면 적은 물러난다.','안개 속에 적이 숨어 있다. 모두 찾아 쓰러뜨려라.','스펙터가 더 강해져서 돌아왔다. 이번에 끝내라.','폭풍이 온다. 마지막 전투에 쓸 탄약을 모아라.','군함 레비아탄이 항구로 들어왔다. 여기서 끝낸다.','눈보라 속에서 방벽기 이지스가 나타났다. 저놈부터 부숴라.','걸어 다니는 요새, 콜로서스다. 항구를 끝까지 지켜라.','붉은 달이 떴다. 칼을 든 레이스 부대가 온다. 뭉쳐 서지 마라.','제니스를 본떠 만든 검은 기체, 오블리비온이다. 여기서 모두 끝낸다.','밤이 끝나 간다. 마지막 싸움에 쓸 물자를 챙겨라.','적의 심장, 헬리오스다. 해가 다 뜨기 전에 쓰러뜨려라.','기습이다. 이길수록 더 강한 적이 온다.'];
-export const chal=m=>{const[k,n]=MAPS[m].c;return CHAL[k][0].replace('N',n)},chalOk=s=>{const[k,n]=MAPS[s.m].c;return CHAL[k][1](s,n)};
+export const chal=m=>{const[k,n]=MAPS[m].c;return CHAL[k][0].replace('N',k==='lost'?n*20:n)},chalOk=s=>{const[k,n]=MAPS[s.m].c;return CHAL[k][1](s,n)};
 /** 별: 이기면 하나, 항구 체력이 반 이상이면 하나, 도전 과제를 이루면 하나 */
 export const star=s=>1+(s.duel?s.u.filter(u=>u.side==='a').length>2:s.power>=s.pm/2)+chalOk(s);
 /** 적 도감에 적는 공략 한 줄 */
@@ -179,3 +201,8 @@ export function preview(s,u,target){const o=best(s,u,target);if(!o)return null;c
 /** 자동: 순서를 바꿔 가며 가장 덜 잃는 수를 고른다 */
 export function auto(s,cap=8){const ids=s.u.filter(u=>u.side==='a'&&!u.act).map(u=>u.id),perm=l=>l.length<2?[l]:l.flatMap((x,i)=>perm([...l.slice(0,i),...l.slice(i+1)]).map(p=>[x,...p]));let P=perm(ids),B=null;if(P.length>cap){const st=P.length/cap;P=Array.from({length:cap},(_,i)=>P[(i*st+(i*5+s.turn)%st)|0])}for(const p of P){const t=clone(s),L=[];for(const id of p){const u=by(t,id);if(!u)continue;const o=best(t,u),base=score(t);let m=null;if(!o||o.v<=base){const{D}=reach(t,u);for(const k in D){const[x,y]=k.split(',').map(Number),c=clone(t),q=by(c,id);q.x=x;q.y=y;grab(c,q);const near=Math.min(...t.u.filter(e=>e.side==='e').map(e=>Math.abs(e.x-x)+Math.abs(e.y-y)),9),v=score(c)-near*.3;if(!m||v>m.v)m={x,y,v}}}
    if(o&&(!m||o.v>=m.v)){u.x=o.x;u.y=o.y;grab(t,u);attack(t,u,o.d,o.r);L.push({id,...o})}else if(m){u.x=m.x;u.y=m.y;u.mvd=1;grab(t,u);L.push({id,x:m.x,y:m.y})}}const v=score(t);if(!B||v>B.v)B={v,L}}return B?.L||[]}
+
+/** 두 자리 사이가 벽이나 다른 로봇에 막혔는지. skip은 막힌 것으로 치지 않을 로봇 */
+export const blockedLine=(s,x,y,X,Y,skip=[])=>{const n=Math.ceil(Math.hypot(X-x,Y-y)*5);for(let i=1;i<n;i++){const p=x+(X-x)*i/n,q=y+(Y-y)*i/n,a=Math.round(p),b=Math.round(q);if(a===x&&b===y||a===X&&b===Y||Math.max(Math.abs(p-a),Math.abs(q-b))>.46)continue;if(inB(a,b)&&wall(s.g[b][a]))return true;const o=at(s,a,b);if(o&&!skip.includes(o.id))return true}return false};
+/** 그 칸이 벽이거나 같은 편이 서 있는지 (칼을 옆으로 휘두를 자리가 있는지 볼 때) */
+export const solid=(s,x,y,side)=>inB(x,y)&&(wall(s.g[y][x])||at(s,x,y)?.side===side);
