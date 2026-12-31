@@ -1,7 +1,7 @@
 // 특별 무기와 각성 장식을 로봇 뼈대에 붙이고 움직인다
 import * as T from 'three';
 import {LIB,allyMat} from './ally.js';
-import {GEAR} from './grow.js';
+import {GEAR,COLS} from './grow.js';
 const V=(x,y,z)=>new T.Vector3(x,y,z),WD={nox:.98,valk:1,saber:.93,atlas:1.24,helix:.98,orion:.93,igni:1.08,zeni:1};
 /* 기체마다 다른 몸: [어깨포 x, y, z], 등판 z, 등 y, 어깨 장갑 크기, 방패 [x,y,z], 허리 폭 */
 const FT={valk:[[1.0,1.25,-.5],-1.05,.95,.78,[.86,-.35,.3],.4],saber:[[.95,1.3,-.5],-1.05,.95,.76,[.45,-.3,.3],.38],atlas:[[1.0,1.5,-.55],-1.15,1.0,.88,[.55,-.5,.4],.46],helix:[[.55,1.55,-.6],-1.1,1.0,.74,[.5,-.2,.4],.42],orion:[[.9,1.2,-.5],-1.0,.9,.74,[.45,-.3,.3],.36],igni:[[1.0,1.35,-.35],-1.45,.95,.82,[.5,-.4,.4],.46],zeni:[[.95,1.25,-.5],-1.05,.95,.76,[.86,-.5,.35],.38],nox:[[.95,1.25,-.5],-1.15,.95,.78,[.45,-.4,.3],.38]};
@@ -36,7 +36,7 @@ export function fitGear(m,e={}){for(const q of m.ext||[]){q.parent?.remove(q);q.
  if(!V2&&A>2&&k==='valk'){const c=AWC[k];m.bits=[];for(let i=0;i<6;i++)m.bits.push(put('a3',1,0,0,0,{c,s:.92}))}
  m.gl2=Object.values(glo)}
 /** 떠 있는 빛칼과 숨 쉬는 빛 */
-export function moveGear(m){if(m.gl2){const v=2.6+.5*Math.sin(m.t*2.3);for(const g of m.gl2)g.emissiveIntensity=v*(1-m.mat.u.uDull.value)*(1-m.mat.u.uBurn.value)}if(m.spin)for(const[g,v]of m.spin)g.rotation.z=m.t*v;if(m.bits){const f=ORB[m.u.k]||ORB.valk;m.bits.forEach((g,i)=>f(g,i,m.t))}}
+export function moveGear(m){const C=m.charge||0;m.mat.u.uWh.value=C;if(m.halo)for(const h of m.halo){const U=h.material.uniforms,k=(m.wl?.07+.06*m.wl:0)*(1-C)+C*.7;h.visible=k>.01&&!m.dead;U.k.value=k*(1-m.mat.u.uBurn.value);U.l.value=Math.max(m.wl||0,1+C*2);const r=h.userData.r*(1+.35*C);h.scale.x=h.scale.y=r}if(m.gl2){const v=2.6+.5*Math.sin(m.t*2.3);for(const g of m.gl2)g.emissiveIntensity=v*(1-m.mat.u.uDull.value)*(1-m.mat.u.uBurn.value)}if(m.spin)for(const[g,v]of m.spin)g.rotation.z=m.t*v;if(m.bits){const f=ORB[m.u.k]||ORB.valk;m.bits.forEach((g,i)=>f(g,i,m.t))}}
 /* 떠다니는 것들의 자리: 기체마다 다르다 */
 const ORB={
  valk(g,i,t){const s=i<3?-1:1,j=i%3,a=.62+j*.5,r=3.15+.08*Math.sin(t*1.7+i);g.position.set(s*Math.sin(a)*r,1.35+Math.cos(a)*r+.1*Math.sin(t*1.4+i*1.1),-1.7-.12*j);g.rotation.set(0,s*.3,Math.PI-s*a)},
@@ -56,3 +56,18 @@ export function blade(m,c){const t=m.tipR,q=m.w2b??=(()=>{const g=new T.Group,mt
 /** 왼팔(또는 어깨)에서 펼쳐지는 총. 모델은 특별 무기의 포를 작게 줄여 쓴다 */
 export function gun(m,big){const L=LIB.gear,id=big?'g5':'g2';if(m.w2g&&L&&!m.w2g.real){m.w2g.parent.remove(m.w2g);m.w2g=null}const t=m.tipL,q=m.w2g??=(()=>{const g=new T.Group,i=new T.Group;let z=1.9;g.real=!!L;if(L){m.gm??=allyMat('gear',m.u.side==='foe'?'e':'a',m.mat.u);z=-9;for(const e of L.geo)if(e.grp===id&&!e.gl){const s=new T.Mesh(e.g,m.gm.a);s.scale.setScalar(e.s);s.castShadow=true;i.add(s);e.g.computeBoundingBox();z=Math.max(z,e.g.boundingBox.max.z*e.s)}}else i.add(new T.Mesh(BX,STL),new T.Mesh(BR,STL));const s=big?.62:.66;i.scale.setScalar(s);i.position.y=.12;g.add(i);g.quaternion.copy(zTo(t.ax));g.position.copy(t.at).addScaledVector(t.ax,-.75);g.z=z*s;m.G[8].add(g);return g})();
  return{set(k){q.visible=k>.02;q.scale.setScalar(Math.max(.02,k))},tip:()=>q.localToWorld(new T.Vector3(0,.12,q.z)),off(){q.visible=false}}}
+
+/* ── 덧붙이는 큰 파츠: 부위마다 모양 셋(a 표준, b 중장, c 고속). 기체 색과 맞서는 두 색을 입는다 ── */
+/* 붙는 자리: 어깨(7번 뼈), 등(1번), 정강이(13번), 머리(2번)와 크기 */
+const MA={valk:{ar:[.42,.2,.05,.86],bk:[.3,.78,-.74,.84],lg:[.06,-.85,-.18,.8],hd:[0,.5,.36,.84]},saber:{ar:[.3,.16,-.0,.86],bk:[.3,.75,-.76,.84],lg:[-.08,-.8,-.15,.8],hd:[0,.5,.36,.84]},atlas:{ar:[.45,.25,.0,1],bk:[.34,.7,-.86,.92],lg:[-.02,-.85,-.1,.86],hd:[0,.5,.36,.8]},helix:{ar:[.34,.18,.0,.88],bk:[.32,.7,-.8,.84],lg:[-.05,-.8,-.18,.84],hd:[0,.55,.36,.84]},orion:{ar:[.28,.18,-.0,.84],bk:[.3,.8,-.8,.82],lg:[-.06,-.7,-.12,.76],hd:[0,.6,.4,.86]},igni:{ar:[.42,.2,-.0,.94],bk:[.34,.7,-.86,.88],lg:[-.08,-.75,-.13,.84],hd:[0,.56,.38,.84]},zeni:{ar:[.3,.18,-.0,.86],bk:[.3,.75,-.84,.84],lg:[-.1,-.74,-.14,.76],hd:[0,.55,.4,.84]},nox:{ar:[.3,.2,.02,.86],bk:[.3,.75,-.74,.84],lg:[.0,-.8,-.1,.74],hd:[0,.5,.36,.8]}};
+export const MD={ar:'s',bk:'b',lg:'l',hd:'h'};
+/** 우리 편이 타는 기체인지 (정비소에 세운 것도) */
+const mine=m=>m.u.side==='ally'||m.u.own;
+export function modC(m,i){const c=(COLS[m.u.k]||COLS.valk)[i|0];if(m.md){m.md.u.uMa.value.set(c[2]);m.md.u.uMb.value.set(c[3])}}
+/** lv={ar,bk,lg,hd 단계, f:{부위:모양}} */
+export function fitMod(m){const L=LIB.mod,at=MA[m.u.k];if(!L||!at||!mine(m))return;const M=m.md??=allyMat('mod',m.u.side==='foe'?'e':'a',m.mat.u);M.g.emissive.copy(m.mat.u.uEc.value);M.g.emissiveIntensity=2;modC(m,m.pt);const put=(id,b,[x,y,z,s],f,sl)=>{const g=new T.Group;g.userData.sl=sl;g.userData.mod=1;for(const q of L.geo)if(q.grp===id){const e=new T.Mesh(q.g,q.gl?M.g:M.a);e.scale.setScalar(q.s);e.castShadow=!q.gl&&(sl==='ar'||sl==='bk');e.receiveShadow=true;g.add(e)}g.scale.set(f?-s:s,s,s);g.position.set(f?-x:x,y,z);m.G[b].add(g);m.addon.push(g)};
+ for(const sl in MD){const l=m.lv[sl]||0;if(!l)continue;const id=MD[sl]+(m.lv.f?.[sl]||'a'),k=[0,.86,1,1.12][l],[x,y,z,s]=at[sl],p=[x,y,z,s*k];if(sl==='hd')put(id,2,p,0,sl);else{const[a,b]={ar:[7,5],bk:[1,1],lg:[13,10]}[sl];put(id,a,p,0,sl);put(id,b,p,1,sl)}}}
+
+/* ── 무기 빛: 1단계는 끝만, 2단계는 날 전체, 3단계는 더 크고 고유 색. 깜빡이지 않는다. m.charge(0~1)를 올리면 필살기처럼 환해진다 ── */
+const HG=(()=>{const g=new T.CylinderGeometry(1,1,1,10,6,true);g.translate(0,.5,0);g.rotateX(Math.PI/2);return g})(),haloMat=c=>new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,side:T.FrontSide,uniforms:{c:{value:new T.Color(c)},k:{value:1},l:{value:1}},vertexShader:'varying vec3 n,v;varying float z;void main(){z=uv.y;vec3 p=position;p.xy*=mix(1.,.35,smoothstep(.75,1.,z))*mix(.55,1.,smoothstep(0.,.3,z));vec4 q=modelViewMatrix*vec4(p,1.);n=normalMatrix*normal;v=-q.xyz;gl_Position=projectionMatrix*q;}',fragmentShader:'varying vec3 n,v;varying float z;uniform vec3 c;uniform float k,l;void main(){float f=abs(dot(normalize(n),normalize(v)));float a=pow(f,2.6)*smoothstep(0.,.25,z)*smoothstep(1.,.93,z)*mix(smoothstep(.35,.9,z),1.,clamp(l-1.,0.,1.));gl_FragColor=vec4(c*a*k,1.);}'});
+export function arm(m,l){const u=m.mat.u,c=l>2?AWC[m.u.k]||'#ffffff':'#'+u.uEc.value.getHexString();u.uWl.value=l;u.uWc.value.set(c);m.wl=l;for(const h of m.halo||[]){h.parent?.remove(h);h.material.dispose()}m.halo=[];if(!mine(m))return;const k=m.u.k,two=k==='atlas'||k==='helix',sw=k==='saber'||k==='zeni'||k==='nox',L=sw?3.7:k==='atlas'?1.5:2.3;for(const[t,b]of two?[[m.tipR,6],[m.tipL,8]]:[[m.tipR,6]]){const h=new T.Mesh(HG,haloMat(c)),r=(sw?.24:.36)*(1+.1*l);h.scale.set(r,r,L);h.quaternion.copy(zTo(t.ax));h.position.copy(t.at).addScaledVector(t.ax,.12-L);h.renderOrder=7;h.frustumCulled=false;h.userData.r=r;m.G[b].add(h);m.halo.push(h)}}

@@ -14,6 +14,15 @@ export const PARTS={
 export const has=(s,k)=>k==='orion'?!!s.nu:k==='zeni'?!!s.nz:k==='nox'?!!s.nx:k==='igni'?!!s.nf:true,squad=s=>s.sq?.length===4&&s.sq.every(k=>TEAM.includes(k)&&has(s,k))?s.sq:BASE;
 export const EFF={wp:['공격력 +1','공격력 +2','공격력 +3'],ar:['체력 +2','체력 +4','체력 +7'],bk:['이동 +1','이동 +2','이동 +3'],lg:['방어막 +1','방어막 +3','방어막 +5'],hd:['첫 공격 +1','첫 공격 +2','첫 공격 +4']},
  TIP={wp:'때릴 때마다 더 세게',ar:'더 오래 버텨요',bk:'더 멀리 움직여요',lg:'처음 맞는 공격을 막아요',hd:'안 다친 적을 더 세게 때려요'};
+/** 파츠 모양 셋: [이름, 네 부위를 다 맞췄을 때 효과, 숫자]. 무기를 뺀 네 부위에 고른다 */
+export const FORM={a:['표준','공격력 +1',{dmg:1}],b:['중장','방어막 +4',{grd:4}],c:['고속','이동 +1',{mv:1}]},FS=['ar','bk','lg','hd'],
+ /** 설계도: 그 전장을 별 셋으로 이기면 모양이 하나씩 열린다 */
+ BP={0:['hd','c'],2:['ar','b'],4:['lg','c'],6:['bk','b'],8:['ar','c'],10:['lg','b'],12:['bk','c'],14:['hd','b']},
+ bpAt=(sl,f)=>+Object.keys(BP).find(m=>BP[m][0]===sl&&BP[m][1]===f),hasF=(s,sl,f)=>f==='a'||(s.st?.[bpAt(sl,f)]||0)>2||s.lv>0,
+ /** 지금 몸에 달려 있는 파츠: 빼 둔 부위는 0. f는 모양 */
+ worn=(s,k)=>{const p=s.p?.[k]||{},o=s.po?.[k]||{},r={f:{}};for(const z of SLOTS){r[z]=o[z]?0:p[z]||0;const f=s.pf?.[k]?.[z];if(f&&hasF(s,z,f))r.f[z]=f}return r},
+ /** 네 부위의 모양이 같으면 그 모양 */
+ setOf=(s,k)=>{const w=worn(s,k),f=w.f.ar||'a';return FS.every(z=>w[z]&&(w.f[z]||'a')===f)?f:null},setN=(s,k,f)=>{const w=worn(s,k);return FS.filter(z=>w[z]&&(w.f[z]||'a')===f).length};
 /** 특기: 3레벨과 6레벨에 둘 중 하나를 고른다 */
 export const TRAIT={
  valk:[[['관통탄','뒤에 있는 적까지 맞혀요',{pierce:1}],['고속 구동','이동 +1, 방어막 +1',{mv:1,grd:1}]],[['대구경 탄','공격력 +1',{dmg:1}],['자동 수리','턴마다 체력 1 회복',{regen:1}]],[['지휘 통신','협공을 온 힘으로 해요',{duo:1}],['결전 사격','공격력 +1',{dmg:1}]]],
@@ -31,7 +40,7 @@ export const level=x=>{let l=1;while(l<MAXLV&&x>=need(l)){x-=need(l);l++}return{
 /** 레벨이 오를 때마다 얻는 것 */
 export const PERK={2:'체력 +1',3:'특기 고르기',4:'필살기 2단계',5:'공격력 +1',6:'특기 고르기',7:'필살기 3단계',8:'공격력 +1',9:'특기 고르기',10:'필살기 4단계',11:'공격력 +1',12:'체력 +3',13:'방어막 +2',14:'공격력 +1',15:'마스터, 특기 여섯 개 모두'};
 export const pilot=(g,k)=>g?.[k]||{x:0,t:[],k:0};
-export function stats(save){const o={sq:squad(save)};for(const k of TEAM){const p=save.p?.[k]||{},g=pilot(save.g,k),l=level(g.x).l,r={dmg:(p.wp||0)+(SLOTS.every(z=>p[z]>2)?1:0)+(l>4)+(l>7)+(l>10)+(l>13),mv:p.bk||0,hp:[0,2,4,7][p.ar||0]+(l>1)+(l>3)+(l>6)*2+(l>8)*2+(l>11)*3,grd:[0,1,3,5][p.lg||0]+(l>12)*2,fs:[0,1,2,4][p.hd||0],lv:l,ur:(l>3)+(l>6)+(l>9)};TRAIT[k].forEach((t,i)=>{for(const j of l>=MASTER?[0,1]:l>=3+i*3&&g.t?.[i]!=null?[g.t[i]]:[])for(const[a,b]of Object.entries(t[j][2]))r[a]=(r[a]||0)+b});const add=q=>{for(const a in q)r[a]=(r[a]||0)+q[a]},pi=PILOT[seatOf(save,k)];add({dmg:pi.s[0],hp:pi.s[1],mv:pi.s[2]});if(pi.any||pi.k===k)add(pi.t[2]);for(const q of gearOf(save,k))add(GEAR[q][2]);for(let i=0;i<awOf(save,k);i++)add(AWK[i][3]);o[k]=r}const b=save.bf;if(b==='gz')o.gz=4;if(b==='pw')o.pw=2;if(b==='hp')for(const k of TEAM)o[k].hp+=2;const h=help(save);if(h){o.pw=(o.pw||0)+h;for(const k of TEAM)o[k].hp+=h}o.w=o.sq.reduce((a,k)=>a+worth(k,o[k]),0)/4;return o}
+export function stats(save){const o={sq:squad(save)};for(const k of TEAM){const p=worn(save,k),g=pilot(save.g,k),l=level(g.x).l,r={dmg:(p.wp||0)+(SLOTS.every(z=>p[z]>2)?1:0)+(l>4)+(l>7)+(l>10)+(l>13),mv:p.bk||0,hp:[0,2,4,7][p.ar||0]+(l>1)+(l>3)+(l>6)*2+(l>8)*2+(l>11)*3,grd:[0,1,3,5][p.lg||0]+(l>12)*2,fs:[0,1,2,4][p.hd||0],lv:l,ur:(l>3)+(l>6)+(l>9)};TRAIT[k].forEach((t,i)=>{for(const j of l>=MASTER?[0,1]:l>=3+i*3&&g.t?.[i]!=null?[g.t[i]]:[])for(const[a,b]of Object.entries(t[j][2]))r[a]=(r[a]||0)+b});const add=q=>{for(const a in q)r[a]=(r[a]||0)+q[a]},pi=PILOT[seatOf(save,k)];add({dmg:pi.s[0],hp:pi.s[1],mv:pi.s[2]});if(pi.any||pi.k===k)add(pi.t[2]);for(const q of gearOf(save,k))add(GEAR[q][2]);const fs=setOf(save,k);if(fs)add(FORM[fs][2]);for(let i=0;i<awOf(save,k);i++)add(AWK[i][3]);o[k]=r}const b=save.bf;if(b==='gz')o.gz=4;if(b==='pw')o.pw=2;if(b==='hp')for(const k of TEAM)o[k].hp+=2;const h=help(save);if(h){o.pw=(o.pw||0)+h;for(const k of TEAM)o[k].hp+=h}o.w=o.sq.reduce((a,k)=>a+worth(k,o[k]),0)/4;return o}
 /** 같은 전장에서 지면 다음 도전에 힘을 보탠다 (세 번까지) */
 export const help=s=>s.ls&&s.ls.m===s.m?Math.min(3,s.ls.n):0;
 /** 이긴 뒤 셋 중 하나를 고르는 보상 */
@@ -80,18 +89,26 @@ export const maxP=s=>s.open>=8||s.lv>0?3:2;
 export const RANK=[['신병',0,0],['숙련병',8,2],['에이스',20,4],['격추왕',45,6],['전설',100,10]],rank=n=>RANK.findLastIndex(q=>n>=q[1]);
 /** 새로 오른 계급을 적고 상을 준다 */
 export const promote=s=>TEAM.filter(k=>{const g=s.g[k],r=rank(g?.k||0),o=g?.r||0;if(r<=o)return false;for(let i=o+1;i<=r;i++)s.c+=RANK[i][2];g.r=r;return true}).map(k=>[k,s.g[k].r]);
-/** 도색: [이름, 색, 필요한 별] */
-export const PAINT=[['기본',0],['색 1',6],['색 2',14]],
- /** 기체마다 [이름, 앞색, 뒷색] 세 벌 */
- COLS={valk:[['순백','#e4e4e0','#b3261c'],['흑금','#24272d','#c08a24'],['창공','#eceeee','#2f8fd8']],saber:[['군청','#22366a','#dcdcd4'],['묵검','#15171b','#b4bac0'],['자운','#4c1f5e','#e6e4de']],atlas:[['진녹','#2f4a36','#14181a'],['사막','#b07d2e','#1c1a16'],['회성','#6f767c','#a8602a']],helix:[['청록','#2f7376','#16191b'],['황룡','#e09a10','#17181a'],['설화','#e0e2e2','#a01d18']],orion:[['심해','#24596a','#101416'],['백야','#d3d8da','#3c4144'],['네온','#1d2022','#54ff2a']],igni:[['적흑','#a02018','#17181a'],['용암','#17181a','#e2560f'],['창염','#1f3f86','#3fb0ff']],zeni:[['성기사','#ecece6','#b58a34'],['흑기사','#22252b','#aeb6bd'],['벚꽃','#f0ece8','#e391a8']],nox:[['암흑','#17171c','#6a35c8'],['백금','#e6e4de','#c79a3c'],['월야','#24407e','#b9c4d2']]},
+/** 도색: 기체마다 네 벌. 이기면 얻는 도료로 사고, 마지막 한 벌은 우두머리나 훈장으로만 열린다 */
+export const DYE=[0,6,12],
+ /** 기체마다 [이름, 주된 색, 받치는 색, 포인트 색] */
+ COLS={valk:[['순백','#e4e4e0','#b3261c','#2f5fa8'],['흑금','#24272d','#c08a24','#8d9299'],['창공','#eceeee','#2f8fd8','#e0641c'],['홍련','#8e1b1c','#24262b','#e8c25a']],saber:[['군청','#22366a','#dcdcd4','#cf9a33'],['묵검','#15171b','#b4bac0','#c8281c'],['자운','#4c1f5e','#e6e4de','#c79a3c'],['진홍','#7d1218','#e8e0cc','#cf9a33']],atlas:[['진녹','#2f4a36','#c2a570','#c9582a'],['사막','#b07d2e','#3a3d33','#e8e2d0'],['회성','#6f767c','#a8602a','#e8c23a'],['황금 거신','#c8992e','#1d1f22','#a02018']],helix:[['청록','#2f7376','#e6e8e6','#d9832e'],['황룡','#e09a10','#26292c','#2fa8b8'],['설화','#e0e2e2','#a01d18','#24272a'],['흑야','#1a1d22','#2fcfb0','#c9ced3']],orion:[['심해','#24596a','#cfd6d8','#93c43c'],['백야','#d3d8da','#2f5f86','#f0b020'],['네온','#1d2022','#54ff2a','#e4e8e6'],['적월','#7e1420','#1c1e22','#e8e2d6']],igni:[['적흑','#a02018','#25272c','#d9962c'],['용암','#17181a','#e2560f','#e8e2d6'],['창염','#1f3f86','#e6e9ec','#3fb0ff'],['백염','#b9bfc5','#1f2024','#e2560f']],zeni:[['성기사','#ecece6','#2b4678','#b58a34'],['흑기사','#22252b','#8f1f2a','#aeb6bd'],['벚꽃','#f0ece8','#e391a8','#5f86d8'],['홍천','#8e1220','#e8dcc0','#1f2126']],nox:[['암흑','#17171c','#4a2f74','#c9a052'],['백금','#e6e4de','#7d1420','#c79a3c'],['월야','#24407e','#dfe6f0','#3f78e0'],['태양','#7a1a16','#e0a030','#f0e8d8']]},
+ /** 특별한 색을 여는 일: 우두머리 첫 격파나 훈장 */
+ SPC={valk:['d','levi','레비아탄 쓰러뜨리기'],saber:['m','nd','훈장 철벽'],atlas:['d','colo','콜로서스 쓰러뜨리기'],helix:['m','k200','훈장 해체 전문가'],orion:['m','as','훈장 찰떡 호흡'],igni:['d','obli','오블리비온 쓰러뜨리기'],zeni:['d','heli','헬리오스 쓰러뜨리기'],nox:['m','s42','훈장 전설의 지휘관']},
+ hasC=(s,k,i)=>!i||(i>2?SPC[k][0]==='d'?(s.n?.d2?.[SPC[k][1]]||0)>0:!!s.md?.[SPC[k][1]]:!!s.cw?.[k]?.[i]),
+ /** 이긴 뒤 받는 도료 */
+ dyeOf=(star,boss)=>1+(star>2)+(boss?2:0),buyC=(s,k,i)=>{if(hasC(s,k,i)||i>2||(s.dye||0)<DYE[i])return 0;s.dye-=DYE[i];((s.cw??={})[k]??={})[i]=1;return 1},
+ /** 예전 저장: 별로 이미 열어 둔 색은 그대로 갖는다 */
+ oldC=s=>{const n=(s.st||[]).reduce((a,b)=>a+(b||0),0);for(const k in s.pt||{})if(s.pt[k]>2)s.pt[k]=(s.pt[k]-1)%2+1;s.cw={};if(n>=6)for(const k of TEAM)s.cw[k]={1:1,...(n>=14?{2:1}:{})};s.dye=Math.min(12,n>>1)},
  /** 예전 저장의 여덟 색을 세 벌로 옮긴다 */
- pick=(s,k)=>{const i=s.pt?.[k]||0;return i>2?(i-1)%2+1:i};
+ pick=(s,k)=>{const i=s.pt?.[k]||0;return hasC(s,k,i)?i:0};
 /** 훈장: [이름, 설명, 목표, 지금까지, 상으로 주는 부품] */
 const n=(s,k)=>s.n?.[k]||0,full=s=>Math.max(...TEAM.map(k=>SLOTS.reduce((a,q)=>a+(s.p?.[k]?.[q]||0),0)));
 export const total=s=>s.st.reduce((a,b)=>a+(b||0),0),MEDAL={
  w1:['첫 승리','전투에서 이기기',1,s=>n(s,'w'),2],k50:['고철 수집가','적 50대 격파',50,s=>n(s,'k'),4],k200:['해체 전문가','적 200대 격파',200,s=>n(s,'k'),8],
  sk:['바다 청소','적 5대를 바다에 빠뜨리기',5,s=>n(s,'s'),4],bl:['불꽃놀이','연료통 10번 터뜨리기',10,s=>n(s,'b'),4],ul:['결정타','필살기 15번 쓰기',15,s=>n(s,'u'),4],
  nd:['철벽','피해 없이 5번 이기기',5,s=>n(s,'d'),5],lv:['명조종사','9레벨 만들기',9,s=>Math.max(...TEAM.map(k=>level(s.g[k]?.x||0).l)),5],aw:['각성','한 로봇을 끝까지 각성시키기',3,s=>s.aw?.l||0,20],ge:['전리품 수집가','특별 무기 여덟 개 모으기',8,s=>GE.filter(g=>hasG(s,g)).length,15],ms:['마스터 조종사','15레벨 만들기',15,s=>Math.max(...TEAM.map(k=>level(s.g[k]?.x||0).l)),20],pt:['완전 무장','한 로봇의 파츠를 모두 달기',10,full,5],ex:['EX 공명','한 로봇을 EX 파츠로 가득 채우기',15,full,15],
+ fs:['한 벌의 멋','네 부위를 같은 모양으로 맞추기',1,s=>TEAM.some(k=>setOf(s,k))?1:0,5],fa:['모양 수집가','모양 설계도 여덟 장 모으기',8,s=>Object.values(BP).filter(q=>hasF(s,...q)).length,12],dc:['색의 장인','색 여덟 벌 모으기',8,s=>TEAM.reduce((a,k)=>a+[1,2,3].filter(i=>hasC(s,k,i)).length,0),12],
  s15:['별 사냥꾼','별 15개 모으기',15,total,5],s30:['항구의 영웅','별 30개 모으기',30,total,10],s42:['전설의 지휘관','별 42개 모으기',42,total,20],as:['찰떡 호흡','협공 20번 하기',20,s=>n(s,'as'),5],od:['한마음','오버드라이브 3번 쓰기',3,s=>n(s,'od'),8],mx:['최강의 기체','12레벨 만들기',12,s=>Math.max(...TEAM.map(k=>level(s.g[k]?.x||0).l)),10],dy:['오늘도 출근','오늘의 작전 5번 성공',5,s=>n(s,'dy'),8],ob:['붉은 달을 넘어','오블리비온 쓰러뜨리기',1,s=>s.n?.d2?.obli||0,10],s48:['완전한 새벽','별 48개 모두 모으기',48,total,30],he:['새벽을 되찾다','헬리오스 쓰러뜨리기',1,s=>s.n?.d2?.heli||0,15],br:['왕좌 앞의 다섯','보스 러시 이기기',1,s=>s.br?.win||0,20],en:['불침번','기습 작전 5연승',5,s=>s.en?.best||0,8]};
 /** 새로 이룬 훈장을 적고 상을 준다 */
 export const award=s=>{s.md??={};const L=Object.keys(MEDAL).filter(k=>!s.md[k]&&MEDAL[k][3](s)>=MEDAL[k][2]);for(const k of L){s.md[k]=1;s.c+=MEDAL[k][4]}return L};
@@ -101,7 +118,7 @@ export const reward=(m,win,star)=>win?{c:3+star+(m>>1),x:34+m*7+star*4}:{c:1+(m>
 /** 추천 세팅: 출격하는 네 대의 파일럿, 무기, 파츠, 빈 특기를 가장 알맞게 맞춘 새 저장을 돌려준다. 고쳐진 수도 함께 */
 const TANK={atlas:1.5,saber:1.15,igni:1.1,nox:1.1,zeni:1.1,valk:1,helix:.8,orion:.8};
 export const worth=(k,r)=>{const t=TANK[k],v=q=>r[q]||0;return v('dmg')*3.2+v('hp')*.55*t+Math.min(v('mv'),3)*1.15+Math.max(0,v('mv')-3)*.35+v('grd')*.75*t+v('fs')*.9+(v('again')?4:0)+v('regen')*2.2*t+v('vamp')*.95+v('ur')*1.5+(v('duo')?1.4:0)+v('pierce')*2+v('reach')*2.2+v('range')*1.8+v('splash')*1.7+v('shove')*1.1+v('bump')*.9+v('bn')*1.3};
-export function recommend(s0,only){const s=JSON.parse(JSON.stringify(s0)),K=only||squad(s),W=k=>worth(k,stats(s)[k]),n={pi:0,ge:0,p:0,t:0,c:0};s.pi??={};s.ge??={};s.p??={};
+export function recommend(s0,only){const s=JSON.parse(JSON.stringify(s0)),K=only||squad(s),W=k=>worth(k,stats(s)[k]),n={pi:0,ge:0,p:0,t:0,c:0};s.pi??={};s.ge??={};s.p??={};s.po??={};for(const k of K)if(s.po[k]){n.p+=SLOTS.filter(z=>s.po[k][z]&&s.p[k]?.[z]).length;delete s.po[k]}
  // 파일럿: 네 자리에 앉힐 수 있는 모든 조합 중 가장 좋은 것
  const Q=only?squad(s).filter(k=>!K.includes(k)):[],P=PIL.filter(p=>hasP(s,p)&&!Q.some(k=>seatOf(s,k)===p)),was=Object.fromEntries(TEAM.map(k=>[k,seatOf(s,k)])),M=K.map(k=>{const o=s.pi[k],r=P.map(p=>{s.pi[k]=p;return W(k)+(own(k)===p?.8:0)});if(o)s.pi[k]=o;else delete s.pi[k];return r});
  let best=K.reduce((a,k,i)=>a+M[i][P.indexOf(was[k])],0)+.05,pick=null;const go=(i,u,v,L)=>{if(i===K.length){if(v>best){best=v;pick=L}return}P.forEach((p,j)=>{if(!(u>>j&1))go(i+1,u|1<<j,v+M[i][j],[...L,p])})};go(0,0,0,[]);
@@ -113,3 +130,7 @@ export function recommend(s0,only){const s=JSON.parse(JSON.stringify(s0)),K=only
  for(const k of K){let i;while((i=openTrait(s,k))>=0){const t=s.g[k].t??=[],v=[0,1].map(j=>{t[i]=j;return W(k)});t[i]=v[1]>v[0]?1:0;n.t++}}
  const mx=maxP(s),gain=(k,z)=>{const p=s.p[k]??={},l=p[z]||0;if(l>=mx||s.c<COST[l])return-1;const a=W(k);p[z]=l+1;const d=W(k)-a;if(l)p[z]=l;else delete p[z];return(d+.02)/COST[l]};const T=K.flatMap(k=>SLOTS.map(z=>[k,z,gain(k,z)]));for(;;){let b=null;for(const q of T)if(q[2]>0&&(!b||q[2]>b[2]))b=q;if(!b)break;const[k,z]=b,l=s.p[k][z]||0;s.c-=COST[l];n.c+=COST[l];s.p[k][z]=l+1;n.p++;for(const q of T)if(q[0]===k||q[2]>0&&s.c<COST[s.p[q[0]]?.[q[1]]||0])q[2]=gain(q[0],q[1])}
  n.all=n.pi+n.ge+n.p+n.t;return{s,n}}
+
+/** 화면에 보이는 숫자는 규칙 숫자의 스무 배 (체력, 공격, 방어막, 피해, 회복) */
+export const X=20,big=t=>t.replace(/((?:첫 )?공격력?|체력|방어막|피해) \+(\d+)/g,(_,a,n)=>`${a} +${n*X}`).replace(/(\d+) 회복/g,(_,n)=>n*X+' 회복');
+{const go=o=>{for(const k in o)if(typeof o[k]==='string')o[k]=big(o[k]);else if(o[k]&&typeof o[k]==='object')go(o[k])};for(const o of[EFF,TRAIT,PERK,BUFF,PILOT,GEAR,AWK,FORM])go(o)}
