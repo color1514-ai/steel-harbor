@@ -3,17 +3,19 @@ import * as T from 'three';
 import {clipP} from './diorama.js';
 import {PAL} from './pal.js';
 export const LIB={};
-const tx=(u,srgb)=>new Promise((ok,no)=>new T.TextureLoader().load(u,t=>{t.flipY=true;t.colorSpace=srgb?T.SRGBColorSpace:T.NoColorSpace;t.anisotropy=4;ok(t)},undefined,()=>no(Error(u))));
+const tx=(u,srgb)=>new Promise((ok,no)=>new T.TextureLoader().load(u,t=>{t.flipY=true;t.colorSpace=srgb?T.SRGBColorSpace:T.NoColorSpace;t.anisotropy=8;ok(t)},undefined,()=>no(Error(u))));
 const GLOW={nox:'#b06bff',awk:'#ffd27a',heli:'#ffb347',igni:'#ff7a28',orion:'#c4ff6a',valk:'#7fdcff',atlas:'#ffb84a',helix:'#8fe2ff',fang:'#ff4a1c',tara:'#ff5a1e',phan:'#ff2a34',spec:'#ff2018',mod:'#9fe4ff',gear:'#ffd27a',saber:'#86e4ff',howl:'#ff6a1e',anch:'#ffae3a',levi:'#ff2418',aegis:'#ff3a6a',colo:'#ff7a1e',zeni:'#ffd57a',wrai:'#ff4a9c',obli:'#ff2418'};
 /** 철판은 휘지 않는다: 가장 가까운 뼈 하나에 몰아 주고 관절 틈만 좁게 남긴다. 어깨와 골반은 조금 더 부드럽게 */
 const rigid=(I,W)=>{for(let i=0;i<W.length;i+=4){let s=0;const a=[0,1,2,3].map(j=>{const b=I[i+j],p=b===5||b===7||b===1||b===9||b===12||b===0?3:7,v=(W[i+j]/255)**p;s+=v;return v});if(!s)continue;let r=255,m=0;for(let j=0;j<4;j++){const v=Math.floor(a[j]/s*255);W[i+j]=v;r-=v;if(a[j]>a[m])m=j}W[i+m]+=r}};
 /** 휴대폰은 면을 줄인 모델과 절반 크기 그림을 읽는다 */
 const LOW=!window.__hi&&Math.min(innerWidth,innerHeight)<600,sx=LOW?'_s':'';
+/** 우리 기체의 그림은 휴대폰에서도 큰 것을 쓴다 (메모리가 적은 기기는 빼고) */
+const FINE=k=>PAL[k]&&(navigator.deviceMemory||4)>=4;
 /** 무기 끝에서 얼마나 떨어졌는지 점마다 적어 둔다 (무기 빛이 끝에서부터 차오르게) */
 const reach=(g,m,j)=>{const q=m.b===6?'R':'L',t=j.tips[/1$/.test(m.g)&&j.tips[q+1]?q+1:q],b=j.bones[m.b][1],at=t[0].map((v,i)=>v-b[i]),l=Math.hypot(...t[1]),ax=t[1].map(v=>v/l),p=g.attributes.position,o=new Float32Array(p.count);for(let i=0;i<p.count;i++)o[i]=(at[0]-p.getX(i)*m.s)*ax[0]+(at[1]-p.getY(i)*m.s)*ax[1]+(at[2]-p.getZ(i)*m.s)*ax[2];g.setAttribute('wd',new T.BufferAttribute(o,1))};
 /** 파츠 모양 몸체가 뼈대보다 뒤로 밀려 구워진 기체를 제자리로 당긴다 */
-const OFF={atlas:.63,helix:.54,nox:.31};
-export async function loadAlly(k){const[r,c,o]=await Promise.all([fetch(k+sx+'.model.json'),tx(k+(LOW?'_sc':'_c')+'.webp',1),tx(k+(LOW?'_so':'_o')+'.webp',0)]);if(!r.ok)throw Error(k+' '+r.status);const j=await r.json(),s=atob(j.d),b=new Uint8Array(s.length);for(let i=0;i<s.length;i++)b[i]=s.charCodeAt(i);
+const OFF={};
+export async function loadAlly(k){const[r,c,o]=await Promise.all([fetch(k+sx+'.model.json'),tx(k+(LOW&&!FINE(k)?'_sc':'_c')+'.webp',1),tx(k+(LOW&&!FINE(k)?'_so':'_o')+'.webp',0)]);if(!r.ok)throw Error(k+' '+r.status);const j=await r.json(),s=atob(j.d),b=new Uint8Array(s.length);for(let i=0;i<s.length;i++)b[i]=s.charCodeAt(i);
  const geo=j.meshes.map(m=>{let o=m.o;const g=new T.BufferGeometry,take=(A,n)=>{const a=new A(b.buffer,o,n);o+=a.byteLength;o+=(4-o%4)%4;return a};g.setAttribute('position',new T.BufferAttribute(take(Int16Array,m.n*4),4,true));const N=take(Int8Array,m.n*4);/* 방향이 빈 점은 화면을 까맣게 만들므로 위쪽으로 채운다 */for(let i=0;i<N.length;i+=4)if(!N[i]&&!N[i+1]&&!N[i+2])N[i+1]=127;g.setAttribute('normal',new T.BufferAttribute(N,4,true));g.setAttribute('uv',new T.BufferAttribute(take(Uint16Array,m.n*2),2,true));if(m.k){const si=take(Uint8Array,m.n*4),sw=take(Uint8Array,m.n*4);if(j.v===2)rigid(si,sw);g.setAttribute('skinIndex',new T.BufferAttribute(si,4));g.setAttribute('skinWeight',new T.BufferAttribute(sw,4,true))}g.setIndex(new T.BufferAttribute(take(m.w===2?Uint16Array:Uint32Array,m.i),1));g.boundingSphere=new T.Sphere(new T.Vector3,1.75);if(j.v===2&&(m.b===6||m.b===8))reach(g,m,j);return{grp:m.g,b:m.b,gl:m.m,k:m.k,g,s:m.s,z:/1$/.test(m.g)?OFF[k]||0:0}});
  return LIB[k]={v:j.v||1,bones:j.bones,tips:j.tips,geo,c,o}}
 /** 편을 가르는 테두리 빛의 세기 (모든 기체가 함께 쓴다) */
