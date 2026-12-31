@@ -17,7 +17,7 @@ const reach=(g,m,j)=>{const q=m.b===6?'R':'L',t=j.tips[/1$/.test(m.g)&&j.tips[q+
 const OFF={};
 export async function loadAlly(k){const[r,c,o]=await Promise.all([fetch(k+sx+'.model.json'),tx(k+(LOW&&!FINE(k)?'_sc':'_c')+'.webp',1),tx(k+(LOW&&!FINE(k)?'_so':'_o')+'.webp',0)]);if(!r.ok)throw Error(k+' '+r.status);const j=await r.json(),s=atob(j.d),b=new Uint8Array(s.length);for(let i=0;i<s.length;i++)b[i]=s.charCodeAt(i);
  const geo=j.meshes.map(m=>{let o=m.o;const g=new T.BufferGeometry,take=(A,n)=>{const a=new A(b.buffer,o,n);o+=a.byteLength;o+=(4-o%4)%4;return a};g.setAttribute('position',new T.BufferAttribute(take(Int16Array,m.n*4),4,true));const N=take(Int8Array,m.n*4);/* 방향이 빈 점은 화면을 까맣게 만들므로 위쪽으로 채운다 */for(let i=0;i<N.length;i+=4)if(!N[i]&&!N[i+1]&&!N[i+2])N[i+1]=127;g.setAttribute('normal',new T.BufferAttribute(N,4,true));g.setAttribute('uv',new T.BufferAttribute(take(Uint16Array,m.n*2),2,true));if(m.k){const si=take(Uint8Array,m.n*4),sw=take(Uint8Array,m.n*4);if(j.v===2)rigid(si,sw);g.setAttribute('skinIndex',new T.BufferAttribute(si,4));g.setAttribute('skinWeight',new T.BufferAttribute(sw,4,true))}g.setIndex(new T.BufferAttribute(take(m.w===2?Uint16Array:Uint32Array,m.i),1));g.boundingSphere=new T.Sphere(new T.Vector3,1.75);if(j.v===2&&(m.b===6||m.b===8))reach(g,m,j);return{grp:m.g,b:m.b,gl:m.m,k:m.k,g,s:m.s,z:/1$/.test(m.g)?OFF[k]||0:0}});
- return LIB[k]={v:j.v||1,bones:j.bones,tips:j.tips,geo,c,o}}
+ return LIB[k]={v:j.v||1,nk:j.nk,bones:j.bones,tips:j.tips,geo,c,o}}
 /** 편을 가르는 테두리 빛의 세기 (모든 기체가 함께 쓴다) */
 /* 기체마다 세 가지 색. h 주된 색의 색상(도), a 주된 색 [색, 기준 밝기, 진하기], n 흰 판(밝은 무채색), d 검은 판, g 금장식, e 불빛 색. 때와 긁힌 자국의 밝기는 그대로 살린다 */
 const TINT={
