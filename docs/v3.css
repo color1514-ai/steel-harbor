@@ -15,7 +15,7 @@ h2{font-weight:800;font-size:26px}h2 small{font-family:Pretendard}
 #load i{border-radius:5px;background:#1b2631}#load i b{background:linear-gradient(90deg,#b97a18,#f2b549)}
 /* 첫 화면 */
 #title{background:linear-gradient(180deg,rgba(10,16,24,.34),transparent 34%,transparent 62%,rgba(10,15,21,.86) 84%,#0c1219),url(key.webp) 50% 100%/cover no-repeat}#title header{margin-top:max(3vh,44px)}#title p{font-size:18px;margin-top:10px}.gst{border-radius:8px;border:1px solid #6b5a34;background:rgba(14,20,27,.72)}#title .go,#title .alt{font-size:23px;min-height:60px}.tb2{gap:11px}
-@media(min-aspect-ratio:1/1){#title{background:linear-gradient(180deg,rgba(10,16,24,.3),transparent 40%,rgba(10,15,21,.8) 92%),url(key_w.webp) 50% 62%/cover no-repeat}#title .logo{font-size:clamp(40px,8.4vh,86px)}}
+@media(min-aspect-ratio:1/1){#title{background:linear-gradient(180deg,rgba(10,16,24,.3),transparent 40%,rgba(10,15,21,.8) 92%),url(key_w.webp) 50% 62%/cover no-repeat}#title .logo{font-size:clamp(40px,8.4vh,86px)}}@media(max-height:480px) and (min-aspect-ratio:1/1){#title header{margin-top:12px}#title .logo{font-size:36px;letter-spacing:.02em}#title .logo br{display:none}#title .logo::first-line{word-spacing:.2em}#title p{display:none}}
 /* 작전 고르기 */
 .hd{position:absolute;left:0;right:0;top:calc(18px + env(safe-area-inset-top));text-align:center;font:800 24px/1.3 var(--big);text-shadow:0 1px 8px #000,0 0 3px #000;pointer-events:none!important}
 #brief{background:linear-gradient(180deg,rgba(10,16,24,.62),transparent 17%)}
