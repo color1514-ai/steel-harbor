@@ -7,7 +7,7 @@ const A=V(),B=V(),C=V(),D=V(),E=V(),X=V(),Y=V(),Z=V(),H=V(),K=V(),P=V(),M=new T.
 const SP={1:[15,.26,.2,.2],2:[24,.24,.24,.26],5:[17,.2,.26,.3],6:[21,.19,.32,.36],7:[17,.2,.26,.3],8:[21,.19,.32,.36],17:[19,.16,.3,.2],18:[19,.16,.3,.2]},HV={atlas:.8,igni:.85,howl:.8,colo:.62,levi:.62,anch:.75,spec:.85,obli:.85,heli:.72,tara:.85};
 /** 서보 모터: 멈춰 있다가 정해진 빠르기로 돌고 딱 멈춘다 */
 class Servo{constructor(amp,rate,lo,hi){this.a=amp;this.r=rate;this.lo=lo;this.hi=hi;this.x=0;this.g=0;this.t=Math.random()*lo}
- step(dt){if(this.x===this.g){this.t-=dt;if(this.t<0){this.t=this.lo+Math.random()*(this.hi-this.lo);this.g=Math.random()<.3?0:rnd(this.a)}}else{const d=this.g-this.x,m=this.r*dt;this.x=Math.abs(d)<=m?this.g:this.x+Math.sign(d)*m}return this.x}}
+ step(dt){if(this.x===this.g){this.t-=dt;if(this.t<0){this.t=this.lo+Math.random()*(this.hi-this.lo);this.g=Math.random()<.3?0:rnd(this.a)}}else{/* 부드럽게 떠나고 부드럽게 선다 */const d=this.g-this.x,r=this.r*1.15,a=r*3.2,w=Math.sign(d)*Math.min(r,Math.sqrt(2*a*Math.abs(d))*.8),c=a*dt;this.v=(this.v||0)+cl(w-(this.v||0),-c,c);this.x+=this.v*dt;if(Math.abs(this.g-this.x)<.0016&&Math.abs(this.v)<.03){this.x=this.g;this.v=0}}return this.x}}
 class Spr{constructor(w,z,x=0){this.w=w;this.z=z;this.x=x;this.v=0}
  step(dt,g){for(let n=dt>.02?2:1,h=dt/n,i=0;i<n;i++){this.v+=((g-this.x)*this.w*this.w-2*this.z*this.w*this.v)*h;this.x+=this.v*h}return this.x}}
 /** 발목에서 발볼과 뒤꿈치까지의 거리 (그림마다 발 크기가 다르다) */
@@ -38,7 +38,7 @@ export class Rig{
   // 골반: 무게를 디딘 발 쪽으로 옮기고, 속도가 바뀌면 몸이 기운다
   const sv=this.sv,I=live*calm*(1-cl(m.crouch*1.2,0,1))*(1-m.aim);let sw=0;if(!quad&&!this.gt)for(const l of this.leg)if(l.sw)sw-=l.s*.15*(1-Math.abs(2*l.t/l.d-1)*.4);
   if(dt>0){const w=sv.w.step(dt)*I;this.sx.step(dt,sw+w);this.sz.step(dt,cl(vf*.006,-.1,.1));this.pit.step(dt,cl(af*.0042,-.15,.17)+cl(vf*.009,-.1,.13));this.rol.step(dt,cl(-as*.0028,-.1,.1)-(sw+w)*.32);this.drop.step(dt,.13+Math.sin(this.t*1.55)*.05*I+m.crouch*.95+m.guard*.3+this.limp*1.1);this.air+=((fly?1:0)-this.air)*(1-Math.exp(-dt*(fly?16:30)))}
-  const bz=Math.sin(this.t*83)*.5+Math.sin(this.t*131+1.3)*.5,bw=Math.sin(this.t*67+2)*.6+Math.sin(this.t*113)*.4,hum=live*(1.35+.9*mv+1.6*m.aim+1.2*Math.min(1,m.crouch)),br=Math.sin(this.t*1.55)*I,b2=Math.sin(this.t*1.55-.9)*I;/* br: 유압이 오르내리는 느린 숨 */
+  const bz=Math.sin(this.t*83)*.5+Math.sin(this.t*131+1.3)*.5,bw=Math.sin(this.t*67+2)*.6+Math.sin(this.t*113)*.4,hum=live*(1.2*m.aim+.9*Math.min(1,m.crouch))*(m.ak>0||m.aim>0||m.crouch>.15?1:0),br=Math.sin(this.t*1.55)*I,b2=Math.sin(this.t*1.55-.9)*I;/* br: 유압이 오르내리는 느린 숨 */
   const g=G[0];g.rotation.x+=this.pit.x*.55;g.rotation.z+=this.rol.x-this.swy*.3;
   // 몸통, 머리, 팔: 목표가 갑자기 멈추면 지나쳤다가 돌아온다
   // 자세가 갑자기 바뀌어도 관절은 이어서 움직인다

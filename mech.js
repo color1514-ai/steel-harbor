@@ -12,6 +12,10 @@ export const FLY={};const QUAD={tara:1,levi:1};
 const LAG={0:0,1:.1,2:.04,7:.14,8:.24,5:.2,6:.32},PART=/^(wp|bk|ar|lg|hd)\d$/;
 /** 걸을 때 팔: [오른어깨 흔들림, 오른팔꿈치 굽힘, 왼어깨 흔들림, 왼팔꿈치 굽힘] */
 const k0=m=>m.u.k,ARM={_:[.3,.1,.34,.16],valk:[.12,.2,.2,.1],saber:[.2,-.1,.36,.2],atlas:[.24,-.05,.32,.16],helix:[.14,0,.14,0],orion:[.1,.25,.34,.2],igni:[.1,.2,.32,.2],zeni:[.18,-.1,.2,.1],nox:[.18,-.1,.34,.16]};
+/** 팔마다 하는 일: f=빈 팔, w=검을 든 팔, c=집게 팔, s=방패 팔, g=총을 든 팔. [어깨 흔들림, 팔꿈치 기본 굽힘, 앞으로 갈 때 더 굽힘, 서 있을 때 굽힘, 어깨 자리] */
+const AT={f:[.46,.26,.42,.34,.02],w:[.2,.62,.16,.72,-.06],c:[.34,.34,.3,.46,0],s:[.2,.78,.14,.84,0]},WHO={valk:'gs',saber:'wf',atlas:'cf',helix:'gg',orion:'gf',igni:'gf',zeni:'ws',nox:'wf'};
+/** 그림에서 팔이 굽어 있던 각도: [위팔, 아래팔]. 앞으로 든 만큼 + */
+const armA=(k,u)=>{const L=LIB[k],n='arm'+u;if(L[n])return L[n];const e=u+1,a=L.bones[u][1],b=L.bones[e][1],P=[];for(const g of L.geo){if(!g.k&&g.b!==e||/^wp|1$/.test(g.grp))continue;const q=g.g.attributes.position,I=g.g.attributes.skinIndex,w=g.g.attributes.skinWeight;for(let i=0;i<q.count;i+=3){if(g.k){let m=0;for(let j=1;j<4;j++)if(w.getComponent(i,j)>w.getComponent(i,m))m=j;if(I.getComponent(i,m)!==e)continue}const y=q.getY(i)*g.s-b[1],z=q.getZ(i)*g.s+(g.z||0)-b[2];P.push([y,z,Math.hypot(q.getX(i)*g.s-b[0],y,z)])}}P.sort((x,y)=>y[2]-x[2]);const c=Math.max(1,P.length*.15|0),h=[0,1].map(j=>P.slice(0,c).reduce((s,x)=>s+x[j],0)/c);return L[n]=P.length>40?[Math.atan2(b[2]-a[2],a[1]-b[1]),Math.atan2(h[1],-h[0])]:[-.25,1.2]};
 /** 필살기 자세: 뼈 번호마다 [x,y,z] */
 export const POSE={brace:{0:[.05,-.16,0],1:[-.1,.1,0],2:[.06,-.05,0],5:[-.3,0,-.1],6:[.1,0,0],7:[-.5,.25,.05],8:[-.2,-.3,0]},
  rest:{},
@@ -84,6 +88,8 @@ export function loadMechs({sc,tween,step}){
    const K5=this.kf;G[5].rotation.set((K5?.1:0)*low+.2*S-rec*.1,0,-.03*low);G[6].rotation.set((K5?.32:.22)*low+.05*S,0,0);G[7].rotation.set(-.22*S-this.guard*.35-(this.swing??0)*.9,0,.02*br);G[8].rotation.set(-.08*w-this.guard*.25-(this.swing??0)*.5,this.guard*-.4,0);
    // 걸을 때의 팔: 빈 팔은 반대쪽 다리와 함께 흔들고, 무기를 든 팔은 덜 흔들며 앞을 겨눈다
    if(this.rig&&!this.quad&&w){const[a5,e5,a7,e7]=ARM[k0(this)]||ARM._,q=S/1.35;G[5].rotation.x=lerp(G[5].rotation.x,.06+a5*q-rec*.1,w);G[6].rotation.x=lerp(G[6].rotation.x,-e5+.3*a5*q,w);G[7].rotation.x=lerp(G[7].rotation.x,.04-a7*q-this.guard*.35-(this.swing??0)*.9,w);G[8].rotation.x=lerp(G[8].rotation.x,-e7-.35*a7*q-this.guard*.25-(this.swing??0)*.5,w)}
+   // 여덟 기체: 위팔은 어깨에서 늘어져 흔들리고, 팔꿈치는 앞으로 나갈 때 접히고 뒤로 갈 때 펴진다
+   const hw=WHO[k0(this)];if(hw&&this.rig&&!this.quad){const q=cl(S/1.35,-1,1);this.qe=(this.qe??0)+(q-(this.qe??0))*(1-Math.exp(-dt*11));const fr=(1-aim)*(1-cl(Math.max(this.guard,Math.abs(this.bash??0),Math.abs(this.swing??0))*1.4));[5,7].forEach((u,i)=>{const sd=i?1:-1,f=(q*sd),fe=this.qe*sd,ty=hw[i],X=G[u].rotation,E=G[u+1].rotation;if(ty==='g'){const a=-.13*f*w*fr;X.x+=a;E.x-=a*.9;return}const[sw,e0,e1,es,x0]=AT[ty],[bu,bf]=armA(k0(this),u),th=x0+sw*f*w+.02*br*(1-w),fl=lerp(es,e0+e1*(.5+.5*fe),w)+.025*br*(1-w);X.x=lerp(X.x,bu-th-rec*.1,fr);E.x=lerp(E.x,bf-bu-fl,fr);X.z+=-sd*.05*fr*(ty==='f'?1:0)})}
    // 방패 밀기: 왼어깨를 앞세워 방패 면을 정면으로 민다. 집게: 세 갈래를 벌렸다가 오므린다
    const ba=this.bash??0,sw=Math.max(0,this.swing??0);G[1].rotation.y-=sw*.38;G[8].rotation.y+=sw*.3;if(ba){G[1].rotation.y-=ba*.5;G[7].rotation.x-=ba*1.05;G[8].rotation.x-=ba*.45;G[8].rotation.y+=ba*.35}for(const q of this.prongs)q.h.quaternion.setFromAxisAngle(q.ax,this.grip??0);
    const o=.06*br+.12*aim+.3*ln+.35*hit;if(G[3]){G[3].rotation.set(-o*.5,o,0);G[4].rotation.set(-o*.5,-o,0);if(this.wg){const w=this.wg,f=Math.sin(t*9)*.02*w;G[3].rotation.z+=w*.42+f;G[4].rotation.z-=w*.42+f;G[3].rotation.y+=w*.3;G[4].rotation.y-=w*.3}}
