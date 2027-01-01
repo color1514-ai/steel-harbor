@@ -3,7 +3,7 @@ import * as T from 'three';
 import {world} from './diorama.js';
 import {tint,LIB,loadAlly,allyMat} from './ally.js';
 import {moveGear,arm} from './gear.js';
-import {moveSide,dropSide} from './swap.js';
+import {moveSide,dropSide,hold2,seat2,two} from './swap.js';
 import {Rig,Kit} from './rig.js';
 export const SC=.7;
 const calm=false,V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),cl=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),lerp=(a,b,k)=>a+(b-a)*k,ease=k=>k*k*(3-2*k),Z0=V();
@@ -62,14 +62,14 @@ export function loadMechs({sc,tween,step}){
   /** 몸통 조각은 뼈를 따라 휘고, 나머지는 뼈에 붙는다 */
   piece(e,mat){if(!e.k){const m=mesh(e,e.gl?this.mat.g:mat);m.position.z=e.z||0;this.G[e.b].add(m);return m}const m=new T.SkinnedMesh(e.g,mat);m.castShadow=m.receiveShadow=true;m.frustumCulled=false;m.scale.setScalar(e.s);m.position.z=e.z||0;this.root.add(m);m.updateMatrix();m.bind(this.skel,m.matrix.clone());return m}
   /** 새 기체: 부위마다 기본 모양(0)과 파츠 모양(1)을 갈아 끼운다 */
-  fit2(){const p=this.lv,wp=[],L=LIB[this.u.k].geo,up=new Set(L.filter(e=>/1$/.test(e.grp)).map(e=>e.grp.slice(0,2)));for(const e of L)if(PART.test(e.grp)){const sl=e.grp.slice(0,2),l=p[sl]||0;if(+e.grp[2]?!l:l&&up.has(sl))continue;const m=this.piece(e,sl==='wp'?this.mat.w:l>1?this.mat.x:this.mat.a);m.userData.sl=sl;if(!e.k&&l){const z=l>2?1.06:l>1?1.03:1,f=sl==='wp'?'a':p.f?.[sl];m.scale.multiply(f==='b'?V(1.12*z,1.05*z,1.14*z):f==='c'?V(.95*z,1.1*z,.98*z):V(z,z,z))}this.addon.push(m);if(sl==='wp'&&(e.b===6||e.b===8))wp.push(m)}
-   const w=p.wp||0;if(up.has('wp')){this.wpn=wp;for(const h of'RL')this['tip'+h]=(w&&this.tip1?.[h])||(this.tip0??={R:this.tipR,L:this.tipL})[h]}else for(const m of this.wpn){m.userData.s??=m.scale.x;m.scale.setScalar(m.userData.s*(1+.05*w));m.material=this.mat.w}if(this.kit&&this.kat){const q=new Kit(this,LIB[this.u.k],this.kat,1);if(q.I){this.kit.remove();this.kit=q}}arm(this,w)}
+  fit2(){const p=this.lv,wp=[],L=LIB[this.u.k].geo,up=new Set(L.filter(e=>/1$/.test(e.grp)).map(e=>e.grp.slice(0,2)));for(const e of L)if(PART.test(e.grp)){const sl=e.grp.slice(0,2),l=p[sl]||0;if(+e.grp[2]?!l:l&&up.has(sl))continue;if(sl==='wp'&&e.b===8&&two(this.u.k))continue;const m=this.piece(e,sl==='wp'?this.mat.w:l>1?this.mat.x:this.mat.a);m.userData.sl=sl;if(!e.k&&l){const z=l>2?1.06:l>1?1.03:1,f=sl==='wp'?'a':p.f?.[sl];m.scale.multiply(f==='b'?V(1.12*z,1.05*z,1.14*z):f==='c'?V(.95*z,1.1*z,.98*z):V(z,z,z))}this.addon.push(m);if(sl==='wp'&&(e.b===6||e.b===8))wp.push(m)}
+   const w=p.wp||0;if(up.has('wp')){this.wpn=wp;for(const h of'RL')this['tip'+h]=(w&&this.tip1?.[h])||(this.tip0??={R:this.tipR,L:this.tipL})[h]}else for(const m of this.wpn){m.userData.s??=m.scale.x;m.scale.setScalar(m.userData.s*(1+.05*w));m.material=this.mat.w}if(this.kit&&this.kat){const q=new Kit(this,LIB[this.u.k],this.kat,1);if(q.I){this.kit.remove();this.kit=q}}arm(this,w);seat2(this)}
   fit(p={}){dropSide(this);for(const m of this.addon)m.parent?.remove(m);this.addon=[];this.lv={...p};this.ex=['wp','ar','bk','lg','hd'].every(z=>p[z]>2);this.mat.u.uRs.value=this.ex?1:0;if(LIB[this.u.k].v===2)return this.fit2();for(const e of LIB[this.u.k].geo){const sl=e.grp.slice(0,2);const l=Math.min(2,p[sl]||0),x=p[sl]>2;if(l&&e.grp===sl+l){const g=new T.Group;g.userData.sl=sl;const m=mesh(e,e.gl?this.mat.g:x?this.mat.x:this.mat.a);if(x)m.scale.multiplyScalar(1.09);g.add(m);this.G[e.b].add(g);this.addon.push(g)}}}
   /** 도색: 색과 세기. 벗겨진 자국과 때는 그대로 남는다 */
   paint(i){this.pt=i|0;tint(this.mat.u,this.u.k,i|0)}
   get pos(){return this.root.position}
   chest(){return V(this.pos.x,this.pos.y+this.hy*(this.quad?1:.86)*this.root.scale.y,this.pos.z)}
-  muzzle(s){if(s==='back')return this.G[18].localToWorld(this.tipB.at.clone().add(V((this.flip=!this.flip)?this.tipB.w:0,0,0)));const g=this.G[s==='armR'?6:8];return g.localToWorld((s==='armR'?this.tipR:this.tipL).at.clone())}
+  muzzle(s){if(this.tw)s='armR';if(s==='back')return this.G[18].localToWorld(this.tipB.at.clone().add(V((this.flip=!this.flip)?this.tipB.w:0,0,0)));const g=this.G[s==='armR'?6:8];return g.localToWorld((s==='armR'?this.tipR:this.tipL).at.clone())}
   /** 두 자세 사이를 k만큼 섞는다. 골반이 먼저 돌고 허리, 어깨, 팔꿈치가 차례로 따라온다 */
   mix(a,b,k){const o={};for(const i of new Set([...Object.keys(a),...Object.keys(b)])){const p=a[i]||[0,0,0],q=b[i]||[0,0,0],w=LAG[i]||0,h=k>=1?1:k<=0?0:ease(cl((k-w)/(1-w)*(1.25-w*.6)));o[i]=p.map((v,j)=>v+(q[j]-v)*h)}this.act=o}
   /** 검의 밑동과 끝 */
@@ -95,7 +95,7 @@ export function loadMechs({sc,tween,step}){
    const o=.06*br+.12*aim+.3*ln+.35*hit;if(G[3]){G[3].rotation.set(-o*.5,o,0);G[4].rotation.set(-o*.5,-o,0);if(this.wg){const w=this.wg,f=Math.sin(t*9)*.02*w;G[3].rotation.z+=w*.42+f;G[4].rotation.z-=w*.42+f;G[3].rotation.y+=w*.3;G[4].rotation.y-=w*.3}}
    this.after();this.rig?.step(dt);moveGear(this);
    if(this.rig&&!this.quad){if(!this.fall)this.pos.y=this.lift+(this.base??.1);this.root.updateMatrixWorld(true)}else if(!this.fall){this.root.updateMatrixWorld(true);let m=1e9;for(const l of this.quad?this.legs4:this.leg)m=Math.min(m,G[l.b[2]].getWorldPosition(V()).y-l.ay*this.root.scale.y);this.pos.y+=this.lift+(this.base??.1)-m;this.root.updateMatrixWorld(true)}
-   if(aim>0&&this.at){const L=this.aimArm==='armL',g=G[L?8:6],q=(L?this.tipL:this.tipR).ax,o=g.getWorldPosition(V()),pq=g.parent.getWorldQuaternion(new T.Quaternion),z=new T.Quaternion().setFromUnitVectors(q,this.at.clone().sub(o).normalize().applyQuaternion(pq.invert()));z.multiply(new T.Quaternion().setFromAxisAngle(V(1,0,0),-rec*.13));g.quaternion.slerp(z,aim);g.updateMatrixWorld(true)}if(this.sv)moveSide(this,dt)}
+   if(this.tw)hold2(this);if(aim>0&&this.at&&(!this.tw||this.sv?.on)){const L=!this.tw&&this.aimArm==='armL',g=G[L?8:6],q=(L?this.tipL:this.tipR).ax,o=g.getWorldPosition(V()),pq=g.parent.getWorldQuaternion(new T.Quaternion),z=new T.Quaternion().setFromUnitVectors(q,this.at.clone().sub(o).normalize().applyQuaternion(pq.invert()));z.multiply(new T.Quaternion().setFromAxisAngle(V(1,0,0),-rec*.13));g.quaternion.slerp(z,aim);g.updateMatrixWorld(true)}if(this.sv)moveSide(this,dt)}
   after(){const G=this.G,t=this.t;if(this.kf&&G[3]){const f=this.lean*.5+Math.max(0,this.aim)*.22,s=Math.sin(t*1.3)*.035;G[3].rotation.set(0,.12+f*.6+s,-f*.5-s);G[4].rotation.set(0,-.12-f*.6-s,f*.5+s);const c=-.92*(1-Math.max(0,this.aim))-this.rec*.12+s*.4;if(G[17]){G[17].rotation.set(c,0,0);G[18].rotation.set(c,0,0)}}
    if(this.ak>0)for(const i in this.act){const r=G[i].rotation,a=this.act[i];r.set(lerp(r.x,a[0],this.ak),lerp(r.y,a[1],this.ak),lerp(r.z,a[2],this.ak))}}
   // 네발 걸음: 대각선 두 다리씩 번갈아 엉덩이 축으로 쓸고, 옮길 때만 들어 올린다

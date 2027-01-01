@@ -9,7 +9,7 @@ const SP={1:[15,.26,.2,.2],2:[24,.24,.24,.26],5:[17,.2,.26,.3],6:[21,.19,.32,.36
 class Servo{constructor(amp,rate,lo,hi){this.a=amp;this.r=rate;this.lo=lo;this.hi=hi;this.x=0;this.g=0;this.t=Math.random()*lo}
  step(dt){if(this.x===this.g){this.t-=dt;if(this.t<0){this.t=this.lo+Math.random()*(this.hi-this.lo);this.g=Math.random()<.3?0:rnd(this.a)}}else{/* 부드럽게 떠나고 부드럽게 선다 */const d=this.g-this.x,r=this.r*1.15,a=r*3.2,w=Math.sign(d)*Math.min(r,Math.sqrt(2*a*Math.abs(d))*.8),c=a*dt;this.v=(this.v||0)+cl(w-(this.v||0),-c,c);this.x+=this.v*dt;if(Math.abs(this.g-this.x)<.0016&&Math.abs(this.v)<.03){this.x=this.g;this.v=0}}return this.x}}
 class Spr{constructor(w,z,x=0){this.w=w;this.z=z;this.x=x;this.v=0}
- step(dt,g){for(let n=dt>.02?2:1,h=dt/n,i=0;i<n;i++){this.v+=((g-this.x)*this.w*this.w-2*this.z*this.w*this.v)*h;this.x+=this.v*h}return this.x}}
+ step(dt,g){for(let n=Math.max(1,Math.ceil(dt/.018)),h=dt/n,i=0;i<n;i++){this.v+=((g-this.x)*this.w*this.w-2*this.z*this.w*this.v)*h;this.x+=this.v*h}return this.x}}
 /** 발목에서 발볼과 뒤꿈치까지의 거리 (그림마다 발 크기가 다르다) */
 const sole=(L,b,a)=>{const k='sole'+b;if(L[k])return L[k];const z=[];for(const e of L.geo)if(e.k&&/^(base|lg0)$/.test(e.grp)){const p=e.g.attributes.position,I=e.g.attributes.skinIndex,w=e.g.attributes.skinWeight;for(let i=0;i<p.count;i++){let m=0;for(let j=1;j<4;j++)if(w.getComponent(i,j)>w.getComponent(i,m))m=j;if(I.getComponent(i,m)===b&&p.getY(i)*e.s<a.y*.6)z.push(p.getZ(i)*e.s-a.z)}}z.sort((x,y)=>x-y);const n=z.length;return L[k]=n>20?[cl(z[n*.97|0]*.84,.3,1.5),cl(-z[n*.03|0]*.9,.15,.9)]:[.62,.35]};
 /** 발을 q만큼 기울이면(앞꿈치로 서면 +, 뒤꿈치로 서면 -) 발목이 얼마나 올라가고 앞으로 가는지 */
@@ -43,7 +43,7 @@ export class Rig{
   // 몸통, 머리, 팔: 목표가 갑자기 멈추면 지나쳤다가 돌아온다
   // 자세가 갑자기 바뀌어도 관절은 이어서 움직인다
   for(const i in this.b){const r=G[i].rotation,q=this.sm[i]??=[r.x,r.y,r.z],w=dt>0?1-Math.exp(-dt*30):0;q[0]+=(r.x-q[0])*w;q[1]+=(r.y-q[1])*w;q[2]+=(r.z-q[2])*w;r.set(q[0],q[1],q[2])}
-  if(dt>0)for(const i in this.b){const o=SP[i],r=G[i].rotation,q=this.b[i],R=[r.x,r.y,r.z],w=o[0]*this.hv;for(let a=0;a<3;a++){const c=q[a];if(c.p!=null){const tv=cl((R[a]-c.p)/dt,-13,13);c.v+=(tv-c.pv)*-o[2];c.pv=tv}c.p=R[a];const f=a===0?(i>4&&i<9?-af*.55:i==1?-af*.18:i>16?-af*.5:af*.3):0;for(let n=dt>.02?2:1,h=dt/n,j=0;j<n;j++){c.v+=(f-c.x*w*w-2*o[1]*w*c.v)*h;c.x=cl(c.x+c.v*h,-o[3],o[3])}}}
+  if(dt>0)for(const i in this.b){const o=SP[i],r=G[i].rotation,q=this.b[i],R=[r.x,r.y,r.z],w=o[0]*this.hv;for(let a=0;a<3;a++){const c=q[a];if(c.p!=null){const tv=cl((R[a]-c.p)/dt,-13,13);c.v+=(tv-c.pv)*-o[2];c.pv=tv}c.p=R[a];const f=a===0?(i>4&&i<9?-af*.55:i==1?-af*.18:i>16?-af*.5:af*.3):0;for(let n=Math.max(1,Math.ceil(dt/.018)),h=dt/n,j=0;j<n;j++){c.v+=(f-c.x*w*w-2*o[1]*w*c.v)*h;c.x=cl(c.x+c.v*h,-o[3],o[3])}}}
   const ad=(i,x,y,z)=>{const q=this.b[i];if(!q)return;const r=G[i].rotation;r.x+=q[0].x*(i>4&&i<9?1-.8*mv:1-.5*mv)+x;r.y+=q[1].x+y;r.z+=q[2].x+z},S=this.S*(m.ak>0?m.ak*.7:0)*mv;
   if(dt>0)for(const k in sv)if(k!=='w')sv[k].step(dt);
   ad(1,this.pit.x*.6+bz*.0016*hum+br*.016,sv.ty.x*I-S*.13,-this.rol.x*.75+this.swy*.3);ad(2,sv.hp.x*I-this.pit.x*.7-b2*.02,sv.hy.x*I-sv.ty.x*I*.5+S*.12,-this.rol.x*.3);
