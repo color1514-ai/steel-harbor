@@ -24,8 +24,8 @@ export const gunner=m=>hasSide(m)&&/beam|kat|brd/.test(SIDE[m.u.k][0]),sideC=k=>
 export const hasSide=m=>!!SIDE[m.u.k]&&(SIDE[m.u.k][0]==='beam'||!!LIB.side)&&!m.quad&&!!m.G[6];
 /** 바꿔 들기 시작. 끝나면 stow(m)로 되돌린다 */
 export function draw(m,sp=2.5){const o=m.sv??=(()=>{const q=make(m),L=LIB[m.u.k];q.h=hand(L);q.g.position.copy(q.h);m.G[6].add(q.g);return Object.assign(q,{k:0,to:0})})();o.to=1;o.sp=sp;if(!o.on){o.on=1;o.tip=m.tipR;o.edge=Object.hasOwn(m,'edge')?m.edge:null;
-  const W=m.wpn.filter(x=>x.parent===m.G[6]),b=new T.Box3,v=V();o.W=W.map(x=>{x.geometry.boundingBox||x.geometry.computeBoundingBox();const q=x.geometry.boundingBox.clone();q.min.multiply(x.scale).add(x.position);q.max.multiply(x.scale).add(x.position);b.union(q);return[x,x.position.clone(),x.quaternion.clone()]});o.c=W.length?b.getCenter(V()):V();
-  const sw=m.tipR.ax.y>.4,[x,y,z]=MT[m.u.k];o.mq=face(sw?V(-.5,-.86,0):V(.5,.86,0),V(0,0,-1)).multiply(face(m.tipR.ax,X1).invert());o.mp=V(x,y,z-(m.lv.bk?m.u.k==='igni'?.35:.5:0));o.ht=m.halo}
+  const W=m.wpn.filter(x=>x.parent===m.G[6]),b=new T.Box3,v=V();o.W=W.map(x=>{x.geometry.boundingBox||x.geometry.computeBoundingBox();const q=x.geometry.boundingBox.clone();q.min.multiply(x.scale).add(x.position);q.max.multiply(x.scale).add(x.position);b.union(q);return[x,x.position.clone(),x.quaternion.clone()]});o.c=W.length?b.getCenter(V()):V();if(m.tw&&W.length){const x=W[0];x.geometry.boundingBox.getCenter(o.c).multiply(x.scale).applyQuaternion(x.quaternion).add(x.position)}
+  const sw=m.tipR.ax.y>.4,[x,y,z]=MT[m.u.k];o.mq=face(sw?V(-.5,-.86,0):V(.5,.86,0),V(0,0,-1)).multiply(face(m.tipR.ax,m.tw?.x||X1).invert());o.mp=m.tw&&m.lv.bk?V(-.05,.55,-2.1):V(x,y,z-(m.lv.bk?m.u.k==='igni'?.35:.5:0));o.ht=m.halo}
  m.tipR={at:o.h.clone().add(o.at),ax:o.ax};const s=SIDE[m.u.k][0];if(s==='beam'||s==='kat'||s==='brd')m.edge=()=>[m.G[6].localToWorld(o.h.clone().addScaledVector(o.ax,.7)),m.G[6].localToWorld(m.tipR.at.clone())];return o}
 export const stow=m=>{if(m.sv?.on){m.sv.to=0;m.sv.sp=2.6}};
 const P=V(),Q=new T.Quaternion,A=V(),B=V(),q1=new T.Quaternion,q2=new T.Quaternion,S=V();
@@ -36,3 +36,28 @@ export function moveSide(m,dt){const o=m.sv;if(!o)return;o.k+=Math.max(-dt*o.sp,
  G6.worldToLocal(P);Q.premultiply(q1.invert());for(const[x,p,q]of o.W){x.position.copy(p).sub(o.c).applyQuaternion(Q).add(P);x.quaternion.copy(Q).multiply(q)}}
 /** 기체를 치울 때 */
 export const dropSide=m=>{const o=m.sv;if(!o)return;if(o.on){m.tipR=o.tip;if(o.edge)m.edge=o.edge;else delete m.edge;for(const[x,p,q]of o.W){x.position.copy(p);x.quaternion.copy(q)}}o.g.parent?.remove(o.g);o.own.forEach(x=>x.dispose());m.sm?.dispose();m.sv=m.sm=null};
+/* ── 두 손으로 드는 큰 포: 포는 가슴에 붙어 다니고, 두 손이 뒤 손잡이와 앞 손잡이를 따라가 잡는다 ── */
+/* g: 포의 뒤 손잡이 자리(뿌리 기준), y, p: 포가 향하는 쪽, tw: 몸통을 트는 만큼. 앞은 평소, 뒤는 겨눌 때. hz: 손잡이 자리(파츠 없음, 있음) */
+const TWO={helix:{r:{g:[-.6,4.33,.25],y:.55,p:.15,tw:-.66},rp:{g:[-.72,4.2,.3],y:.8,p:.2,tw:-.3},a:{g:[-.6,4.2,.3],y:.1,p:.02,tw:-.95},hz:[[[-.17,-.5,1.25],[-.17,-.72,2.95]],[[-.17,-.5,1.05],[-.17,-.8,3.15]]]}};
+export const two=k=>!!TWO[k];
+const C=(x,a,b)=>x<a?a:x>b?b:x,mix=(a,b,k)=>a+(b-a)*k,UP=V(0,1,0);
+/** 몸 그림에서 왼손의 가운데: 오른손을 뒤집은 자리 */
+const handL=L=>L.hl??=hand(L).clone().multiply(V(-1,1,1));
+/** 처음 자리를 적어 둔다: 포와 포의 빛. 파츠를 갈아 끼운 뒤에 부른다 */
+export function seat2(m){const c=TWO[m.u.k];if(!c){m.tw=null;return}const G6=m.G[6],T6=m.tipR={at:m.tipR.at.clone(),ax:m.tipR.ax.clone()};m.tw={c,at:T6.at.clone(),ax:T6.ax.clone(),t:T6,W:[...m.wpn,...m.halo||[]].filter(x=>x.parent===G6).map(x=>[x,x.position.clone(),x.quaternion.clone()])}}
+/** 어깨와 팔꿈치를 꺾어 손을 tg에 댄다. k만큼만 섞는다 */
+function reach2(m,u,H,tg,hint,k){const G=m.G,a=G[u],b=G[u+1],s=m.root.scale.x,S0=a.getWorldPosition(V()),l1=b.position.length()*s,l2=H.length()*s,d=tg.clone().sub(S0),D=C(d.length(),Math.abs(l1-l2)+.02,(l1+l2)*.995);d.normalize();const c=C((l1*l1+D*D-l2*l2)/(2*l1*D),-1,1),n=hint.clone().addScaledVector(d,-hint.dot(d)).normalize(),E=d.clone().multiplyScalar(l1*c).addScaledVector(n,l1*Math.sqrt(1-c*c)),q=new T.Quaternion,p=new T.Quaternion,
+  put=(g,f,to)=>{g.parent.getWorldQuaternion(p).invert();q.setFromUnitVectors(f.clone().normalize(),to.clone().applyQuaternion(p).normalize());k>=1?g.quaternion.copy(q):g.quaternion.slerp(q,k);g.updateMatrixWorld(true)};put(a,b.position,E);put(b,H,S0.addScaledVector(d,D).sub(b.getWorldPosition(V())))}
+/** 자세 셈이 다 끝난 뒤 매 장면 부른다 */
+export function hold2(m){const o=m.tw,v=m.sv;if(!o)return;const w=v?.on?1-ss(v.k/.34):1;if(w<=0)return;
+ const G=m.G,c=o.c,ai=C(m.aim||0,0,1),r=m.lv.wp?c.rp:c.r,a=c.a,L=LIB[m.u.k],s=m.root.scale.x,[hr,hf]=c.hz[m.lv.wp?1:0].map(q=>V(...q)),cq=new T.Quaternion,q=new T.Quaternion,e=new T.Euler;
+ // 몸통을 틀기 전의 가슴에 포를 싣는다. 걸음과 숨, 자세가 그대로 따라온다
+ G[1].updateWorldMatrix(true,false);const b1=L.bones[1][1],at=G[1].localToWorld(V(...[0,1,2].map(i=>mix(r.g[i],a.g[i],ai)-b1[i])));G[1].getWorldQuaternion(cq);q.copy(cq).multiply(Q.setFromEuler(e.set(mix(r.p,a.p,ai),mix(r.y,a.y,ai),0,'YXZ')));
+ if(ai>0&&m.at){const d=m.at.clone().sub(at),y=Math.atan2(d.x,d.z),yy=C(Math.atan2(Math.sin(y-m.yaw),Math.cos(y-m.yaw)),-.7,.7),pi=C(-Math.atan2(d.y,Math.hypot(d.x,d.z)),-1.05,.5)+.1;q.slerp(Q.setFromEuler(e.set(pi,m.yaw+yy,0,'YXZ')),ai)}
+ const rc=m.rec||0;if(rc)at.addScaledVector(V(0,0,-1).applyQuaternion(q),Math.min(.5,rc*.16)*s),q.multiply(Q.setFromAxisAngle(X1,-Math.min(.25,rc*.05)));
+ const tw=mix(r.tw,a.tw,ai)*w;G[1].rotation.y+=tw;G[2].rotation.y-=tw*.92;G[1].updateMatrixWorld(true);
+ const side=V(1,0,0).applyQuaternion(cq),back=V(0,0,-1).applyQuaternion(cq),F=at.clone().add(hf.clone().sub(hr).multiplyScalar(s).applyQuaternion(q));
+ reach2(m,5,hand(L),at,side.clone().multiplyScalar(-1).addScaledVector(UP,-.6).addScaledVector(back,.4),w);reach2(m,7,handL(L),F,side.clone().addScaledVector(UP,-1).addScaledVector(back,-.2*ai),w);
+ if(v?.on)return;
+ // 포를 오른팔 기준으로 옮겨 적는다
+ const G6=G[6],iq=G6.getWorldQuaternion(Q).invert(),lq=iq.clone().multiply(q),lp=G6.worldToLocal(at.clone()).sub(hr.applyQuaternion(lq));for(const[x,p,z]of o.W){x.position.copy(p).applyQuaternion(lq).add(lp);x.quaternion.copy(lq).multiply(z)}o.t.at.copy(o.at).applyQuaternion(lq).add(lp);o.t.ax.copy(o.ax).applyQuaternion(lq);o.x=(o.x||V()).set(1,0,0).applyQuaternion(lq);G6.updateMatrixWorld(true)}
