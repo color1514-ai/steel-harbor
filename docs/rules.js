@@ -22,7 +22,7 @@ export const KIND={
  obli:{n:'오블리비온',side:'e',hp:16,mv:3,wp:'lance',dmg:3,heavy:1,fly:1,boss:1,hunt:8,d:'건물 위로 날아와 두 칸을 꿰뚫어요. 반쯤 부서지면 깨어나요'},
  heli:{n:'헬리오스',side:'e',hp:18,mv:2,wp:'gun',dmg:3,heavy:1,line:1,boss:1,d:'태양빛으로 한 줄을 모두 태워요. 반쯤 부서지면 빛이 옆 칸까지 번져요'}};
 /** 둘째 무기. 칼잡이는 세 칸 넘게 떨어지면 총(shot)을, 총잡이는 두 칸 안에서 칼(stab)을 쓴다 */
-export const ALT={valk:'빔 세이버',orion:'총검',helix:'전투 단검',saber:'팔 기관총',atlas:'어깨포',igni:'유탄포',zeni:'빔 라이플',nox:'그림자 포',fang:'등 기관총',anch:'함포',spec:'팔 기관포',wrai:'단총',obli:'이클립스 포',tara:'앞발 찍기',phan:'단검',howl:'쇠주먹',levi:'충각',aegis:'방패 치기',colo:'쇠주먹',heli:'태양검'};
+export const ALT={valk:'빔 세이버',orion:'고속도',helix:'전투 검',saber:'돌격소총',atlas:'어깨포',igni:'유탄포',zeni:'빔 라이플',nox:'그림자 라이플',fang:'등 기관총',anch:'함포',spec:'팔 기관포',wrai:'단총',obli:'이클립스 포',tara:'앞발 찍기',phan:'단검',howl:'쇠주먹',levi:'충각',aegis:'방패 치기',colo:'쇠주먹',heli:'태양검'};
 /** 적 설명에 붙는 한 줄 */
 export const altT=k=>MEL[KIND[k].wp]?`세 칸 넘게 떨어지면 ${ALT[k]}`:`두 칸 안에서는 ${ALT[k]}`;
 const MEL={claw:1,blade:1,lance:1,flame:1,scythe:1};export const melee=u=>!!MEL[u.wp||KIND[u.k].wp];
