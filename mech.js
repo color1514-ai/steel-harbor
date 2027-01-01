@@ -1,7 +1,8 @@
 // 실사 기체를 조립하고 움직인다
 import * as T from 'three';
 import {world} from './diorama.js';
-import {tint,LIB,loadAlly,allyMat} from './ally.js';
+import {tint,LIB,loadAlly,allyMat,hand} from './ally.js';
+import {greatSword} from './sword.js';
 import {moveGear,arm} from './gear.js';
 import {moveSide,dropSide,hold2,seat2,two} from './swap.js';
 import {Rig,Kit} from './rig.js';
@@ -13,7 +14,7 @@ const LAG={0:0,1:.1,2:.04,7:.14,8:.24,5:.2,6:.32},PART=/^(wp|bk|ar|lg|hd)\d$/;
 /** 걸을 때 팔: [오른어깨 흔들림, 오른팔꿈치 굽힘, 왼어깨 흔들림, 왼팔꿈치 굽힘] */
 const k0=m=>m.u.k,ARM={_:[.3,.1,.34,.16],valk:[.12,.2,.2,.1],saber:[.2,-.1,.36,.2],atlas:[.24,-.05,.32,.16],helix:[.14,0,.14,0],orion:[.1,.25,.34,.2],igni:[.1,.2,.32,.2],zeni:[.18,-.1,.2,.1],nox:[.18,-.1,.34,.16]};
 /** 팔마다 하는 일: f=빈 팔, w=검을 든 팔, c=집게 팔, s=방패 팔, g=총을 든 팔. [어깨 흔들림, 팔꿈치 기본 굽힘, 앞으로 갈 때 더 굽힘, 서 있을 때 굽힘, 어깨 자리] */
-const AT={f:[.54,.24,.56,.34,.02],w:[.36,.56,.34,.72,-.04],c:[.44,.34,.42,.46,0],s:[.3,.74,.28,.84,0]},WHO={valk:'gs',saber:'wf',atlas:'cf',helix:'gg',orion:'gf',igni:'gf',zeni:'ws',nox:'wf'};
+const AT={f:[.54,.24,.56,.34,.02],w:[.36,.56,.34,.72,-.04],c:[.44,.34,.42,.46,0],s:[.3,.74,.28,.84,0]},WHO={valk:'gs',saber:'wf',atlas:'wf',helix:'gg',orion:'gf',igni:'gf',zeni:'ws',nox:'wf'};
 /** 그림에서 팔이 굽어 있던 각도: [위팔, 아래팔]. 앞으로 든 만큼 + */
 const armA=(k,u)=>{const L=LIB[k],n='arm'+u;if(L[n])return L[n];const e=u+1,a=L.bones[u][1],b=L.bones[e][1],P=[];for(const g of L.geo){if(!g.k&&g.b!==e||/^wp|1$/.test(g.grp))continue;const q=g.g.attributes.position,I=g.g.attributes.skinIndex,w=g.g.attributes.skinWeight;for(let i=0;i<q.count;i+=3){if(g.k){let m=0;for(let j=1;j<4;j++)if(w.getComponent(i,j)>w.getComponent(i,m))m=j;if(I.getComponent(i,m)!==e)continue}const y=q.getY(i)*g.s-b[1],z=q.getZ(i)*g.s+(g.z||0)-b[2];P.push([y,z,Math.hypot(q.getX(i)*g.s-b[0],y,z)])}}P.sort((x,y)=>y[2]-x[2]);const c=Math.max(1,P.length*.15|0),h=[0,1].map(j=>P.slice(0,c).reduce((s,x)=>s+x[j],0)/c);return L[n]=P.length>40?[Math.atan2(b[2]-a[2],a[1]-b[1]),Math.atan2(h[1],-h[0])]:[-.25,1.2]};
 /** 무기 모양에서 스물여섯 쪽으로 가장 튀어나온 점들 */
@@ -54,7 +55,7 @@ export const POSE={brace:{0:[.05,-.16,0],1:[-.1,.1,0],2:[.06,-.05,0],5:[-.3,0,-.
  reap:{0:[.04,-.3,0],1:[.06,-.45,0],2:[.05,.7,0],5:[-1.2,-.2,-.35],6:[.5,0,.3],7:[-.4,.2,.35],8:[-.4,-.3,0]},
  hold:{0:[.02,-.1,0],1:[.02,-.15,0],5:[-.5,.1,-.12],6:[-.3,0,0],7:[-.75,.35,-.1],8:[-.35,-.4,0]}};
 /** 정비소와 결과 화면에서 기체마다 서 있는 자세 */
-export const SHOW=(()=>{const b=POSE.show,sw={5:[.2,0,-.24],6:[.24,-.62,-.05]},sh={7:[.12,0,.24],8:[.1,-.3,0]};return k=>({...b,...(k==='zeni'||k==='nox'||k==='saber'?sw:{}),...(k==='zeni'||k==='valk'?sh:{}),...(k==='tara'||k==='levi'?POSE.rest:{})})})();
+export const SHOW=(()=>{const b=POSE.show,sw={5:[.2,0,-.24],6:[.24,-.62,-.05]},sh={7:[.12,0,.24],8:[.1,-.3,0]};return k=>({...b,...(k==='zeni'||k==='nox'||k==='saber'||k==='atlas'?sw:{}),...(k==='zeni'||k==='valk'?sh:{}),...(k==='tara'||k==='levi'?POSE.rest:{})})})();
 const wait4={},loadSide=()=>wait4.side??=loadAlly('side').catch(()=>{delete wait4.side});/** 아직 안 읽은 기체만 읽는다 */
 export const need=(L,cb)=>{let got=0;loadSide();return Promise.all([...new Set(L)].map(k=>(wait4[k]??=loadAlly(k).catch(e=>{delete wait4[k];throw e})).then(()=>cb?.(++got/L.length))))};
 export function loadMechs({sc,tween,step}){
@@ -71,8 +72,9 @@ export function loadMechs({sc,tween,step}){
   /** 몸통 조각은 뼈를 따라 휘고, 나머지는 뼈에 붙는다 */
   piece(e,mat){if(!e.k){const m=mesh(e,e.gl?this.mat.g:mat);m.position.z=e.z||0;this.G[e.b].add(m);return m}const m=new T.SkinnedMesh(e.g,mat);m.castShadow=m.receiveShadow=true;m.frustumCulled=false;m.scale.setScalar(e.s);m.position.z=e.z||0;this.root.add(m);m.updateMatrix();m.bind(this.skel,m.matrix.clone());return m}
   /** 새 기체: 부위마다 기본 모양(0)과 파츠 모양(1)을 갈아 끼운다 */
-  fit2(){const p=this.lv,wp=[],L=LIB[this.u.k].geo,up=new Set(L.filter(e=>/1$/.test(e.grp)).map(e=>e.grp.slice(0,2)));for(const e of L)if(PART.test(e.grp)){const sl=e.grp.slice(0,2),l=p[sl]||0;if(+e.grp[2]?!l:l&&up.has(sl))continue;if(sl==='wp'&&e.b===8&&two(this.u.k))continue;const m=this.piece(e,sl==='wp'?this.mat.w:l>1?this.mat.x:this.mat.a);m.userData.sl=sl;if(!e.k&&l){const z=l>2?1.06:l>1?1.03:1,f=sl==='wp'?'a':p.f?.[sl];m.scale.multiply(f==='b'?V(1.12*z,1.05*z,1.14*z):f==='c'?V(.95*z,1.1*z,.98*z):V(z,z,z))}this.addon.push(m);if(sl==='wp'&&(e.b===6||e.b===8))wp.push(m)}
-   const w=p.wp||0;if(up.has('wp')){this.wpn=wp;for(const h of'RL')this['tip'+h]=(w&&this.tip1?.[h])||(this.tip0??={R:this.tipR,L:this.tipL})[h]}else for(const m of this.wpn){m.userData.s??=m.scale.x;m.scale.setScalar(m.userData.s*(1+.05*w));m.material=this.mat.w}if(this.kit&&this.kat){const q=new Kit(this,LIB[this.u.k],this.kat,1);if(q.I){this.kit.remove();this.kit=q}}arm(this,w);seat2(this)}
+  fit2(){const p=this.lv,wp=[],L=LIB[this.u.k].geo,up=new Set(L.filter(e=>/1$/.test(e.grp)).map(e=>e.grp.slice(0,2)));for(const e of L)if(PART.test(e.grp)){const sl=e.grp.slice(0,2),l=p[sl]||0;if(+e.grp[2]?!l:l&&up.has(sl))continue;if(sl==='wp'&&(e.b===8&&two(this.u.k)||e.b===6&&this.u.k==='atlas'))continue;const m=this.piece(e,sl==='wp'?this.mat.w:l>1?this.mat.x:this.mat.a);m.userData.sl=sl;if(!e.k&&l){const z=l>2?1.06:l>1?1.03:1,f=sl==='wp'?'a':p.f?.[sl];m.scale.multiply(f==='b'?V(1.12*z,1.05*z,1.14*z):f==='c'?V(.95*z,1.1*z,.98*z):V(z,z,z))}this.addon.push(m);if(sl==='wp'&&(e.b===6||e.b===8))wp.push(m)}
+   if(this.u.k==='atlas'){const q=greatSword(p.wp||0),h=hand(LIB.atlas);q.g.position.copy(h);q.g.userData.sl='wp';this.G[6].add(q.g);this.addon.push(q.g);this.blade=q;this.tipR={at:h.clone().add(q.at),ax:q.ax};this.edge=()=>[this.G[6].localToWorld(h.clone().add(q.lo)),this.G[6].localToWorld(h.clone().add(q.at))]}
+   const w=p.wp||0;if(this.u.k==='atlas')this.wpn=[];else if(up.has('wp')){this.wpn=wp;for(const h of'RL')this['tip'+h]=(w&&this.tip1?.[h])||(this.tip0??={R:this.tipR,L:this.tipL})[h]}else for(const m of this.wpn){m.userData.s??=m.scale.x;m.scale.setScalar(m.userData.s*(1+.05*w));m.material=this.mat.w}if(this.kit&&this.kat){const q=new Kit(this,LIB[this.u.k],this.kat,1);if(q.I){this.kit.remove();this.kit=q}}arm(this,w);seat2(this)}
   fit(p={}){dropSide(this);for(const m of this.addon)m.parent?.remove(m);this.addon=[];this.lv={...p};this.ex=['wp','ar','bk','lg','hd'].every(z=>p[z]>2);this.mat.u.uRs.value=this.ex?1:0;if(LIB[this.u.k].v===2)return this.fit2();for(const e of LIB[this.u.k].geo){const sl=e.grp.slice(0,2);const l=Math.min(2,p[sl]||0),x=p[sl]>2;if(l&&e.grp===sl+l){const g=new T.Group;g.userData.sl=sl;const m=mesh(e,e.gl?this.mat.g:x?this.mat.x:this.mat.a);if(x)m.scale.multiplyScalar(1.09);g.add(m);this.G[e.b].add(g);this.addon.push(g)}}}
   /** 도색: 색과 세기. 벗겨진 자국과 때는 그대로 남는다 */
   paint(i){this.pt=i|0;tint(this.mat.u,this.u.k,i|0)}
