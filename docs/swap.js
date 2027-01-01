@@ -36,7 +36,7 @@ export function moveSide(m,dt){const o=m.sv;if(!o)return;o.k+=Math.max(-dt*o.sp,
 export const dropSide=m=>{const o=m.sv;if(!o)return;if(o.on){m.tipR=o.tip;if(o.edge)m.edge=o.edge;else delete m.edge;for(const[x,p,q]of o.W){x.position.copy(p);x.quaternion.copy(q)}}o.g.parent?.remove(o.g);o.own.forEach(x=>x.dispose());m.sm?.dispose();m.sv=m.sm=null};
 /* ── 두 손으로 드는 큰 포: 포는 가슴에 붙어 다니고, 두 손이 뒤 손잡이와 앞 손잡이를 따라가 잡는다 ── */
 /* g: 포의 뒤 손잡이 자리(뿌리 기준), y, p: 포가 향하는 쪽, tw: 몸통을 트는 만큼. 앞은 평소, 뒤는 겨눌 때. hz: 손잡이 자리(파츠 없음, 있음) */
-const TWO={helix:{r:{g:[-.6,4.33,.25],y:.55,p:.15,tw:-.66},rp:{g:[-.72,4.2,.3],y:.8,p:.2,tw:-.3},a:{g:[-.6,4.2,.3],y:.1,p:.02,tw:-.95},hz:[[[-.17,-.5,1.25],[-.17,-.72,2.95]],[[-.17,-.5,1.05],[-.17,-.8,3.15]]]}};
+const TWO={helix:{r:{g:[-.6,4.33,.25],y:.55,p:.15,tw:-.66},rp:{g:[-.7,4.6,0],y:.68,p:.06,tw:-.45},a:{g:[-.6,4.2,.3],y:.1,p:.02,tw:-.95},hz:[[[-.17,-.5,1.25],[-.17,-.72,2.95]],[[-.17,-.5,1.05],[.2,-1,2.9]]]}};
 export const two=k=>!!TWO[k];
 const C=(x,a,b)=>x<a?a:x>b?b:x,mix=(a,b,k)=>a+(b-a)*k,UP=V(0,1,0);
 /** 몸 그림에서 왼손의 가운데: 오른손을 뒤집은 자리 */
@@ -56,7 +56,7 @@ export function hold2(m){const o=m.tw,v=m.sv;if(!o)return;const w=v?.on?1-ss(v.k
  const rc=m.rec||0;if(rc)at.addScaledVector(V(0,0,-1).applyQuaternion(q),Math.min(.5,rc*.16)*s),q.multiply(Q.setFromAxisAngle(X1,-Math.min(.25,rc*.05)));
  const tw=mix(r.tw,a.tw,ai)*w;G[1].rotation.y+=tw;G[2].rotation.y-=tw*.92;G[1].updateMatrixWorld(true);
  const side=V(1,0,0).applyQuaternion(cq),back=V(0,0,-1).applyQuaternion(cq),F=at.clone().add(hf.clone().sub(hr).multiplyScalar(s).applyQuaternion(q));
- reach2(m,5,hand(L),at,side.clone().multiplyScalar(-1).addScaledVector(UP,-.6).addScaledVector(back,.4),w);reach2(m,7,handL(L),F,side.clone().addScaledVector(UP,-1).addScaledVector(back,-.2*ai),w);
+ reach2(m,5,hand(L),at,side.clone().multiplyScalar(-1).addScaledVector(UP,-.6).addScaledVector(back,.4),w);o.F=F;o.H=handL(L);reach2(m,7,handL(L),F,side.clone().addScaledVector(UP,-1).addScaledVector(back,-.2*ai),w);
  if(v?.on)return;
  // 포를 오른팔 기준으로 옮겨 적는다
  const G6=G[6],iq=G6.getWorldQuaternion(Q).invert(),lq=iq.clone().multiply(q),lp=G6.worldToLocal(at.clone()).sub(hr.applyQuaternion(lq));for(const[x,p,z]of o.W){x.position.copy(p).applyQuaternion(lq).add(lp);x.quaternion.copy(lq).multiply(z)}o.t.at.copy(o.at).applyQuaternion(lq).add(lp);o.t.ax.copy(o.ax).applyQuaternion(lq);o.x=(o.x||V()).set(1,0,0).applyQuaternion(lq);G6.updateMatrixWorld(true)}
