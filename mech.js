@@ -3,15 +3,20 @@ import * as T from 'three';
 import {world} from './diorama.js';
 import {tint,LIB,loadAlly,allyMat} from './ally.js';
 import {moveGear,arm} from './gear.js';
+import {moveSide,dropSide} from './swap.js';
 import {Rig,Kit} from './rig.js';
 export const SC=.7;
 const calm=false,V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),cl=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),lerp=(a,b,k)=>a+(b-a)*k,ease=k=>k*k*(3-2*k),Z0=V();
 export const FLY={};const QUAD={tara:1,levi:1};
 /** 부위마다 늦게 출발하는 정도 */
 const LAG={0:0,1:.1,2:.04,7:.14,8:.24,5:.2,6:.32},PART=/^(wp|bk|ar|lg|hd)\d$/;
+/** 걸을 때 팔: [오른어깨 흔들림, 오른팔꿈치 굽힘, 왼어깨 흔들림, 왼팔꿈치 굽힘] */
+const k0=m=>m.u.k,ARM={_:[.3,.1,.34,.16],valk:[.12,.2,.2,.1],saber:[.2,-.1,.36,.2],atlas:[.24,-.05,.32,.16],helix:[.14,0,.14,0],orion:[.1,.25,.34,.2],igni:[.1,.2,.32,.2],zeni:[.18,-.1,.2,.1],nox:[.18,-.1,.34,.16]};
 /** 필살기 자세: 뼈 번호마다 [x,y,z] */
 export const POSE={brace:{0:[.05,-.16,0],1:[-.1,.1,0],2:[.06,-.05,0],5:[-.3,0,-.1],6:[.1,0,0],7:[-.5,.25,.05],8:[-.2,-.3,0]},
  rest:{},
+ /* 등 뒤로 손을 넘겨 무기를 메고 뽑는 자세 */
+ reach:{0:[-.02,-.18,0],1:[-.14,-.42,.05],2:[.06,.45,0],5:[-2.95,-.1,-.3],6:[-.6,0,0],7:[-.55,.1,.15],8:[-.4,-.2,0]},
  /* 집게를 감았다가 내지르기, 총을 겨누며 옆으로 서기, 발사관을 열고 버티기 */
  wind:{0:[.02,-.32,0],1:[-.06,-.55,-.04],2:[.02,.75,0]},
  punch:{0:[.14,.3,0],1:[.26,.6,.05],2:[-.12,-.75,0]},
@@ -37,8 +42,8 @@ export const POSE={brace:{0:[.05,-.16,0],1:[-.1,.1,0],2:[.06,-.05,0],5:[-.3,0,-.
  hold:{0:[.02,-.1,0],1:[.02,-.15,0],5:[-.5,.1,-.12],6:[-.3,0,0],7:[-.75,.35,-.1],8:[-.35,-.4,0]}};
 /** 정비소와 결과 화면에서 기체마다 서 있는 자세 */
 export const SHOW=(()=>{const b=POSE.show,sw={5:[.2,0,-.24],6:[.24,-.62,-.05]},sh={7:[.12,0,.24],8:[.1,-.3,0]};return k=>({...b,...(k==='zeni'||k==='nox'||k==='saber'?sw:{}),...(k==='zeni'||k==='valk'?sh:{}),...(k==='tara'||k==='levi'?POSE.rest:{})})})();
-const wait4={};/** 아직 안 읽은 기체만 읽는다 */
-export const need=(L,cb)=>{let got=0;return Promise.all([...new Set(L)].map(k=>(wait4[k]??=loadAlly(k).catch(e=>{delete wait4[k];throw e})).then(()=>cb?.(++got/L.length))))};
+const wait4={},loadSide=()=>wait4.side??=loadAlly('side').catch(()=>{delete wait4.side});/** 아직 안 읽은 기체만 읽는다 */
+export const need=(L,cb)=>{let got=0;loadSide();return Promise.all([...new Set(L)].map(k=>(wait4[k]??=loadAlly(k).catch(e=>{delete wait4[k];throw e})).then(()=>cb?.(++got/L.length))))};
 export function loadMechs({sc,tween,step}){
  const mesh=(e,mat)=>{const x=new T.Mesh(e.g,mat);x.scale.setScalar(e.s);x.castShadow=x.receiveShadow=true;return x};
  class Mech{
@@ -55,7 +60,7 @@ export function loadMechs({sc,tween,step}){
   /** 새 기체: 부위마다 기본 모양(0)과 파츠 모양(1)을 갈아 끼운다 */
   fit2(){const p=this.lv,wp=[],L=LIB[this.u.k].geo,up=new Set(L.filter(e=>/1$/.test(e.grp)).map(e=>e.grp.slice(0,2)));for(const e of L)if(PART.test(e.grp)){const sl=e.grp.slice(0,2),l=p[sl]||0;if(+e.grp[2]?!l:l&&up.has(sl))continue;const m=this.piece(e,sl==='wp'?this.mat.w:l>1?this.mat.x:this.mat.a);m.userData.sl=sl;if(!e.k&&l){const z=l>2?1.06:l>1?1.03:1,f=sl==='wp'?'a':p.f?.[sl];m.scale.multiply(f==='b'?V(1.12*z,1.05*z,1.14*z):f==='c'?V(.95*z,1.1*z,.98*z):V(z,z,z))}this.addon.push(m);if(sl==='wp'&&(e.b===6||e.b===8))wp.push(m)}
    const w=p.wp||0;if(up.has('wp')){this.wpn=wp;for(const h of'RL')this['tip'+h]=(w&&this.tip1?.[h])||(this.tip0??={R:this.tipR,L:this.tipL})[h]}else for(const m of this.wpn){m.userData.s??=m.scale.x;m.scale.setScalar(m.userData.s*(1+.05*w));m.material=this.mat.w}if(this.kit&&this.kat){const q=new Kit(this,LIB[this.u.k],this.kat,1);if(q.I){this.kit.remove();this.kit=q}}arm(this,w)}
-  fit(p={}){for(const m of this.addon)m.parent?.remove(m);this.addon=[];this.lv={...p};this.ex=['wp','ar','bk','lg','hd'].every(z=>p[z]>2);this.mat.u.uRs.value=this.ex?1:0;if(LIB[this.u.k].v===2)return this.fit2();for(const e of LIB[this.u.k].geo){const sl=e.grp.slice(0,2);const l=Math.min(2,p[sl]||0),x=p[sl]>2;if(l&&e.grp===sl+l){const g=new T.Group;g.userData.sl=sl;const m=mesh(e,e.gl?this.mat.g:x?this.mat.x:this.mat.a);if(x)m.scale.multiplyScalar(1.09);g.add(m);this.G[e.b].add(g);this.addon.push(g)}}}
+  fit(p={}){dropSide(this);for(const m of this.addon)m.parent?.remove(m);this.addon=[];this.lv={...p};this.ex=['wp','ar','bk','lg','hd'].every(z=>p[z]>2);this.mat.u.uRs.value=this.ex?1:0;if(LIB[this.u.k].v===2)return this.fit2();for(const e of LIB[this.u.k].geo){const sl=e.grp.slice(0,2);const l=Math.min(2,p[sl]||0),x=p[sl]>2;if(l&&e.grp===sl+l){const g=new T.Group;g.userData.sl=sl;const m=mesh(e,e.gl?this.mat.g:x?this.mat.x:this.mat.a);if(x)m.scale.multiplyScalar(1.09);g.add(m);this.G[e.b].add(g);this.addon.push(g)}}}
   /** 도색: 색과 세기. 벗겨진 자국과 때는 그대로 남는다 */
   paint(i){this.pt=i|0;tint(this.mat.u,this.u.k,i|0)}
   get pos(){return this.root.position}
@@ -77,12 +82,14 @@ export function loadMechs({sc,tween,step}){
    G[1].rotation.set(.012*br+.03*w-rec*.07-hit*.22+this.guard*.14,-.1*S-.12*aim+low*(1-w)*.05*Math.sin(t*.5)+this.guard*-.35,hit*.08);
    if(!this.quad)G[2].rotation.set(-.02*br,.2*aim+low*(1-w)*.16*Math.sin(t*.7)+this.guard*.3,0);else if(G[2])G[2].rotation.x=-(this.pod??0);
    const K5=this.kf;G[5].rotation.set((K5?.1:0)*low+.2*S-rec*.1,0,-.03*low);G[6].rotation.set((K5?.32:.22)*low+.05*S,0,0);G[7].rotation.set(-.22*S-this.guard*.35-(this.swing??0)*.9,0,.02*br);G[8].rotation.set(-.08*w-this.guard*.25-(this.swing??0)*.5,this.guard*-.4,0);
+   // 걸을 때의 팔: 빈 팔은 반대쪽 다리와 함께 흔들고, 무기를 든 팔은 덜 흔들며 앞을 겨눈다
+   if(this.rig&&!this.quad&&w){const[a5,e5,a7,e7]=ARM[k0(this)]||ARM._,q=S/1.35;G[5].rotation.x=lerp(G[5].rotation.x,.06+a5*q-rec*.1,w);G[6].rotation.x=lerp(G[6].rotation.x,-e5+.3*a5*q,w);G[7].rotation.x=lerp(G[7].rotation.x,.04-a7*q-this.guard*.35-(this.swing??0)*.9,w);G[8].rotation.x=lerp(G[8].rotation.x,-e7-.35*a7*q-this.guard*.25-(this.swing??0)*.5,w)}
    // 방패 밀기: 왼어깨를 앞세워 방패 면을 정면으로 민다. 집게: 세 갈래를 벌렸다가 오므린다
    const ba=this.bash??0,sw=Math.max(0,this.swing??0);G[1].rotation.y-=sw*.38;G[8].rotation.y+=sw*.3;if(ba){G[1].rotation.y-=ba*.5;G[7].rotation.x-=ba*1.05;G[8].rotation.x-=ba*.45;G[8].rotation.y+=ba*.35}for(const q of this.prongs)q.h.quaternion.setFromAxisAngle(q.ax,this.grip??0);
    const o=.06*br+.12*aim+.3*ln+.35*hit;if(G[3]){G[3].rotation.set(-o*.5,o,0);G[4].rotation.set(-o*.5,-o,0);if(this.wg){const w=this.wg,f=Math.sin(t*9)*.02*w;G[3].rotation.z+=w*.42+f;G[4].rotation.z-=w*.42+f;G[3].rotation.y+=w*.3;G[4].rotation.y-=w*.3}}
    this.after();this.rig?.step(dt);moveGear(this);
    if(this.rig&&!this.quad){if(!this.fall)this.pos.y=this.lift+(this.base??.1);this.root.updateMatrixWorld(true)}else if(!this.fall){this.root.updateMatrixWorld(true);let m=1e9;for(const l of this.quad?this.legs4:this.leg)m=Math.min(m,G[l.b[2]].getWorldPosition(V()).y-l.ay*this.root.scale.y);this.pos.y+=this.lift+(this.base??.1)-m;this.root.updateMatrixWorld(true)}
-   if(aim>0&&this.at){const L=this.aimArm==='armL',g=G[L?8:6],q=(L?this.tipL:this.tipR).ax,o=g.getWorldPosition(V()),pq=g.parent.getWorldQuaternion(new T.Quaternion),z=new T.Quaternion().setFromUnitVectors(q,this.at.clone().sub(o).normalize().applyQuaternion(pq.invert()));z.multiply(new T.Quaternion().setFromAxisAngle(V(1,0,0),-rec*.13));g.quaternion.slerp(z,aim);g.updateMatrixWorld(true)}}
+   if(aim>0&&this.at){const L=this.aimArm==='armL',g=G[L?8:6],q=(L?this.tipL:this.tipR).ax,o=g.getWorldPosition(V()),pq=g.parent.getWorldQuaternion(new T.Quaternion),z=new T.Quaternion().setFromUnitVectors(q,this.at.clone().sub(o).normalize().applyQuaternion(pq.invert()));z.multiply(new T.Quaternion().setFromAxisAngle(V(1,0,0),-rec*.13));g.quaternion.slerp(z,aim);g.updateMatrixWorld(true)}if(this.sv)moveSide(this,dt)}
   after(){const G=this.G,t=this.t;if(this.kf&&G[3]){const f=this.lean*.5+Math.max(0,this.aim)*.22,s=Math.sin(t*1.3)*.035;G[3].rotation.set(0,.12+f*.6+s,-f*.5-s);G[4].rotation.set(0,-.12-f*.6-s,f*.5+s);const c=-.92*(1-Math.max(0,this.aim))-this.rec*.12+s*.4;if(G[17]){G[17].rotation.set(c,0,0);G[18].rotation.set(c,0,0)}}
    if(this.ak>0)for(const i in this.act){const r=G[i].rotation,a=this.act[i];r.set(lerp(r.x,a[0],this.ak),lerp(r.y,a[1],this.ak),lerp(r.z,a[2],this.ak))}}
   // 네발 걸음: 대각선 두 다리씩 번갈아 엉덩이 축으로 쓸고, 옮길 때만 들어 올린다
@@ -91,5 +98,5 @@ export function loadMechs({sc,tween,step}){
     if(w>.5&&this['st'+i]>0&&sw===0)step(this,G[l.b[2]].getWorldPosition(V()));this['st'+i]=sw}}
   async turn(p,d=.32){const a=this.yaw,q=Math.atan2(p.x-this.pos.x,p.z-this.pos.z);let k=((q-a+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;if(Math.abs(k)<.02)return;await tween(d*Math.min(1,.4+Math.abs(k)/2),t=>this.yaw=a+k*ease(t))}
 
-  remove(){sc.remove(this.root);this.kit?.remove();this.skel?.dispose();for(const s in this.mats)this.mats[s].dispose();for(const q of this.ext||[])q.userData.own?.forEach(x=>x.dispose());this.gl2?.forEach(x=>x.dispose());this.gm?.dispose();this.md?.dispose();this.gw?.dispose()}}
+  remove(){dropSide(this);sc.remove(this.root);this.kit?.remove();this.skel?.dispose();for(const s in this.mats)this.mats[s].dispose();for(const q of this.ext||[])q.userData.own?.forEach(x=>x.dispose());this.gl2?.forEach(x=>x.dispose());this.gm?.dispose();this.md?.dispose();this.gw?.dispose()}}
  return{Mech}}
