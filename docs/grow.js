@@ -1,10 +1,11 @@
 // 키우기: 파츠 다섯 부위, 레벨, 특기를 규칙에 쓰는 숫자로 바꾼다 (그림 없음)
+import {NEWC} from './pal.js';
 export const TEAM=['valk','saber','atlas','helix','orion','igni','zeni','nox'],BASE=TEAM.slice(0,4),SLOT={wp:'무기',ar:'몸',bk:'등',lg:'다리',hd:'머리',am:'팔'},SLOTS=Object.keys(SLOT),COST=[4,10,20,30,40],MAXLV=15,MASTER=15;
 /** 부위마다 [이름, 단계별 효과 설명] */
 export const PARTS={
  valk:{wp:['장포신 라이플'],ar:['덧댐 장갑'],bk:['등 추진기'],lg:['충격 완충 다리'],hd:['다중 조준기'],am:['강화 팔']},
  saber:{wp:['추진 검날'],ar:['경량 장갑'],bk:['고속 추진기'],lg:['도약 다리'],hd:['간파 감지기'],am:['강화 팔']},
- atlas:{wp:['유압 파쇄기'],ar:['중장갑'],bk:['등 추진기'],lg:['고정 말뚝 다리'],hd:['포탑 조준기'],am:['강화 팔']},
+ atlas:{wp:['광선 대검'],ar:['중장갑'],bk:['등 추진기'],lg:['고정 말뚝 다리'],hd:['포탑 조준기'],am:['강화 팔']},
  helix:{wp:['대형 발사관'],ar:['반응 장갑'],bk:['비행 날개'],lg:['반동 흡수 다리'],hd:['유도 조준기'],am:['강화 팔']},
  orion:{wp:['연장 레일'],ar:['덧댐 장갑'],bk:['위장 망토'],lg:['고정 말뚝 다리'],hd:['장거리 조준기'],am:['강화 팔']},
  igni:{wp:['쌍발 화염포'],ar:['내열 장갑'],bk:['연료 탱크'],lg:['버팀 다리'],hd:['열 감지기'],am:['강화 팔']},
@@ -45,7 +46,9 @@ export const level=x=>{let l=1;while(l<MAXLV&&x>=need(l)){x-=need(l);l++}return{
 /** 레벨이 오를 때마다 얻는 것 */
 export const PERK={2:'체력 +1',3:'특기 고르기',4:'필살기 2단계',5:'공격력 +1',6:'특기 고르기',7:'필살기 3단계',8:'공격력 +1',9:'특기 고르기',10:'필살기 4단계',11:'공격력 +1',12:'체력 +3',13:'방어막 +2',14:'공격력 +1',15:'마스터, 특기 여섯 개 모두'};
 export const pilot=(g,k)=>g?.[k]||{x:0,t:[],k:0};
-export function stats(save){const o={sq:squad(save)};for(const k of TEAM){const p=worn(save,k),g=pilot(save.g,k),l=level(g.x).l,r={dmg:PV.wp[p.wp||0]+(SLOTS.every(z=>p[z]>2)?1:0)+(l>4)+(l>7)+(l>10)+(l>13),mv:PV.bk[p.bk||0],hp:PV.ar[p.ar||0]+PV.am[p.am||0]+(l>1)+(l>3)+(l>6)*2+(l>8)*2+(l>11)*3,grd:PV.lg[p.lg||0]+(l>12)*2,fs:PV.hd[p.hd||0],lv:l,ur:(l>3)+(l>6)+(l>9)};TRAIT[k].forEach((t,i)=>{for(const j of l>=MASTER?[0,1]:l>=3+i*3&&g.t?.[i]!=null?[g.t[i]]:[])for(const[a,b]of Object.entries(t[j][2]))r[a]=(r[a]||0)+b});const add=q=>{for(const a in q)r[a]=(r[a]||0)+q[a]},pi=PILOT[seatOf(save,k)];add({dmg:pi.s[0],hp:pi.s[1],mv:pi.s[2]});if(pi.any||pi.k===k)add(pi.t[2]);for(const z of SLOTS)for(const l in PX[z])if(p[z]>=+l)add(PX[z][l][1]);for(const z of FS)if(p[z])add(FP[p.f[z]||'a']);if(p.am)add({hp:2});add({fs:1});const fs=setOf(save,k);if(fs)add(FORM[fs][2]);for(let i=0;i<awOf(save,k);i++)add(AWK[i][3]);o[k]=r}const b=save.bf;if(b==='gz')o.gz=4;if(b==='pw')o.pw=2;if(b==='hp')for(const k of TEAM)o[k].hp+=2;const h=help(save);if(h){o.pw=(o.pw||0)+h;for(const k of TEAM)o[k].hp+=h}o.w=o.sq.reduce((a,k)=>a+worth(k,o[k]),0)/4;/* 지휘관 계급은 정예 잣대에 넣지 않는다. 적이 따라 세지지 않아야 성장이 느껴진다 */const c=cmd(save);if(c>1)for(const k of TEAM)o[k].hp+=1;if(c>2)o.gz=Math.max(o.gz||0,1);if(c>3)for(const k of TEAM)o[k].dmg+=1;if(c>4)o.sup=1;return o}
+/** S급: 체력과 공격이 20% 높다. 값은 rules.js의 본디 [체력, 공격] */
+const SB={valk:[12,2],atlas:[16,3],zeni:[13,3],nox:[13,2]};export const SG=Object.keys(SB),grade=k=>SB[k]?'S':'A';
+export function stats(save){const o={sq:squad(save)};for(const k of TEAM){const p=worn(save,k),g=pilot(save.g,k),l=level(g.x).l,r={dmg:PV.wp[p.wp||0]+(SLOTS.every(z=>p[z]>2)?1:0)+(l>4)+(l>7)+(l>10)+(l>13),mv:PV.bk[p.bk||0],hp:PV.ar[p.ar||0]+PV.am[p.am||0]+(l>1)+(l>3)+(l>6)*2+(l>8)*2+(l>11)*3,grd:PV.lg[p.lg||0]+(l>12)*2,fs:PV.hd[p.hd||0],lv:l,ur:(l>3)+(l>6)+(l>9)};TRAIT[k].forEach((t,i)=>{for(const j of l>=MASTER?[0,1]:l>=3+i*3&&g.t?.[i]!=null?[g.t[i]]:[])for(const[a,b]of Object.entries(t[j][2]))r[a]=(r[a]||0)+b});const add=q=>{for(const a in q)r[a]=(r[a]||0)+q[a]},pi=PILOT[seatOf(save,k)];add({dmg:pi.s[0],hp:pi.s[1],mv:pi.s[2]});if(pi.any||pi.k===k)add(pi.t[2]);for(const z of SLOTS)for(const l in PX[z])if(p[z]>=+l)add(PX[z][l][1]);for(const z of FS)if(p[z])add(FP[p.f[z]||'a']);if(p.am)add({hp:2});add({fs:1});const fs=setOf(save,k);if(fs)add(FORM[fs][2]);for(let i=0;i<awOf(save,k);i++)add(AWK[i][3]);o[k]=r}const b=save.bf;if(b==='gz')o.gz=4;if(b==='pw')o.pw=2;if(b==='hp')for(const k of TEAM)o[k].hp+=2;const h=help(save);if(h){o.pw=(o.pw||0)+h;for(const k of TEAM)o[k].hp+=h}o.w=o.sq.reduce((a,k)=>a+worth(k,o[k]),0)/4;/* 지휘관 계급은 정예 잣대에 넣지 않는다. 적이 따라 세지지 않아야 성장이 느껴진다 */const c=cmd(save);if(c>1)for(const k of TEAM)o[k].hp+=1;if(c>2)o.gz=Math.max(o.gz||0,1);if(c>3)for(const k of TEAM)o[k].dmg+=1;if(c>4)o.sup=1;/* S급의 힘도 정예 잣대에 넣지 않는다 */for(const k of SG){const[h,d]=SB[k],r=o[k];r.hp=Math.round((h+r.hp)*1.2)-h;r.dmg=Math.round((d+r.dmg)*1.2)-d}return o}
 /** 같은 전장에서 지면 다음 도전에 힘을 보탠다 (세 번까지) */
 export const help=s=>s.ls&&s.ls.m===s.m?Math.min(3,s.ls.n):0;
 /** 이긴 뒤 셋 중 하나를 고르는 보상 */
@@ -98,10 +101,10 @@ export const promote=s=>TEAM.filter(k=>{const g=s.g[k],r=rank(g?.k||0),o=g?.r||0
 /** 도색: 기체마다 네 벌. 이기면 얻는 도료로 사고, 마지막 한 벌은 우두머리나 훈장으로만 열린다 */
 export const DYE=[0,6,12],
  /** 기체마다 [이름, 주된 색, 받치는 색, 포인트 색] */
- COLS={valk:[['순백','#c9c7c2','#a8281f','#2a4f94'],['흑금','#23262c','#b98524','#8f959b'],['창공','#dfe4e6','#2f86d0','#e0641c'],['홍련','#7e1a1a','#d8d0c0','#e8c25a']],saber:[['군청','#2b4066','#c9c4b6','#b98a3c'],['묵검','#1a1c21','#a9b0b7','#c8281c'],['자운','#4a2163','#e0dcd4','#c79a3c'],['진홍','#86161c','#e4dcc8','#cf9a33']],atlas:[['진녹','#3f5238','#a8936a','#cf6a22'],['사막','#a87f36','#4a4438','#e4decc'],['회성','#6d767e','#2f353c','#e8b62a'],['황금 거신','#c08f2a','#1f2227','#a82a1c']],helix:[['청록','#2b6a72','#c4c4bc','#c07f2c'],['황룡','#cf9018','#2a2d31','#2fa8b8'],['설화','#d6d9d9','#a02a22','#2c3036'],['흑야','#22262e','#46505a','#2fcfb0']],orion:[['심해','#28475c','#8f979c','#6fc02c'],['백야','#cdd2d4','#2f5f86','#f0b020'],['네온','#26292c','#4f575c','#54ff2a'],['적월','#7e1a22','#2b2d32','#e4ded2']],igni:[['적흑','#7d2a20','#2f2a26','#c8a050'],['용암','#b8480f','#26262a','#e4decc'],['창염','#24448a','#23262c','#3fb0ff'],['백염','#b9bec3','#222327','#e2560f']],zeni:[['성기사','#cfcac0','#2b4478','#b98a3c'],['흑기사','#2a2d33','#8f1f2a','#aeb6bd'],['벚꽃','#ece6e2','#d07f9a','#6a8ad8'],['홍천','#8a1420','#e4d8bc','#d0a040']],nox:[['암흑','#3a363c','#4a2d7c','#b08a48'],['백금','#d6d4cc','#7d1420','#c79a3c'],['월야','#22386a','#c4cede','#7aa4e8'],['태양','#6a1c1a','#e0a030','#f0d8a0']]},
+ COLS={valk:[['순백','#e6e4de','#d8322a','#2f62c0'],['흑금','#23262c','#b98524','#8f959b'],['창공','#dfe4e6','#2f86d0','#e0641c'],['홍련','#7e1a1a','#d8d0c0','#e8c25a']],saber:[['군청','#3f6ab0','#e4dfd2','#d6a048'],['묵검','#1a1c21','#a9b0b7','#c8281c'],['자운','#4a2163','#e0dcd4','#c79a3c'],['진홍','#86161c','#e4dcc8','#cf9a33']],atlas:[['진녹','#5f8a55','#d6bc82','#f0861e'],['사막','#a87f36','#4a4438','#e4decc'],['회성','#6d767e','#2f353c','#e8b62a'],['황금 거신','#c08f2a','#1f2227','#a82a1c']],helix:[['청록','#2f98a4','#e2e4de','#e09a38'],['황룡','#cf9018','#2a2d31','#2fa8b8'],['설화','#d6d9d9','#a02a22','#2c3036'],['흑야','#22262e','#46505a','#2fcfb0']],orion:[['심해','#3c7594','#b6c2c8','#86d83a'],['백야','#cdd2d4','#2f5f86','#f0b020'],['네온','#26292c','#4f575c','#54ff2a'],['적월','#7e1a22','#2b2d32','#e4ded2']],igni:[['적흑','#c03a26','#4a4440','#e6bc62'],['용암','#b8480f','#26262a','#e4decc'],['창염','#24448a','#23262c','#3fb0ff'],['백염','#b9bec3','#222327','#e2560f']],zeni:[['성기사','#ece8de','#2f62b8','#d6a048'],['흑기사','#2a2d33','#8f1f2a','#aeb6bd'],['벚꽃','#ece6e2','#d07f9a','#6a8ad8'],['홍천','#8a1420','#e4d8bc','#d0a040']],nox:[['암흑','#6a6272','#6a46ac','#d2a85a'],['백금','#d6d4cc','#7d1420','#c79a3c'],['월야','#22386a','#c4cede','#7aa4e8'],['태양','#6a1c1a','#e0a030','#f0d8a0']]},
  /** 특별한 색을 여는 일: 우두머리 첫 격파나 훈장 */
  SPC={valk:['d','levi','레비아탄 쓰러뜨리기'],saber:['m','nd','훈장 철벽'],atlas:['d','colo','콜로서스 쓰러뜨리기'],helix:['m','k200','훈장 해체 전문가'],orion:['m','as','훈장 찰떡 호흡'],igni:['d','obli','오블리비온 쓰러뜨리기'],zeni:['d','heli','헬리오스 쓰러뜨리기'],nox:['m','s42','훈장 전설의 지휘관']},
- hasC=(s,k,i)=>!i||(i>3?cmd(s)>5:i>2?SPC[k][0]==='d'?(s.n?.d2?.[SPC[k][1]]||0)>0:!!s.md?.[SPC[k][1]]:!!s.cw?.[k]?.[i]),
+ hasC=(s,k,i)=>!i||i>4||(i>3?cmd(s)>5:i>2?SPC[k][0]==='d'?(s.n?.d2?.[SPC[k][1]]||0)>0:!!s.md?.[SPC[k][1]]:!!s.cw?.[k]?.[i]),
  /** 이긴 뒤 받는 도료 */
  dyeOf=(star,boss)=>1+(star>2)+(boss?2:0),buyC=(s,k,i)=>{if(hasC(s,k,i)||i>2||(s.dye||0)<DYE[i])return 0;s.dye-=DYE[i];((s.cw??={})[k]??={})[i]=1;return 1},
  /** 총사령관의 금색 도장 */
@@ -154,4 +157,5 @@ export const leftR=(s,m)=>(ROAD[m]||[]).filter(r=>!gotR(s,r)).map(r=>{return{r,n
 /** 다음에 받을 가장 가까운 보상: 지금 전장부터 앞으로, 없으면 지나온 곳에서 */
 export const nextR=(s,from)=>{for(const m of[...Array(16).keys()].map(i=>(from+i)%16)){const L=leftR(s,m);if(L.length)return{m,...L.find(q=>q.r[0]!=='b')||L[0]}}return null};
 export const BOSS=['spec','levi','colo','obli','heli'];
-for(const k of TEAM)COLS[k].push(GOLD);
+/** 처음부터 고를 수 있는 밝은 색 넷. 저장된 번호가 바뀌지 않게 맨 뒤에 붙인다 */
+for(const k of TEAM)COLS[k].push(GOLD,...NEWC[k].map(q=>q.slice(0,4)));

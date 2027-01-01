@@ -4,8 +4,8 @@ import {LIB,allyMat,hand} from './ally.js';
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),ss=k=>k<=0?0:k>=1?1:k*k*(3-2*k),X1=V(1,0,0);
 /* 기체마다: [무기, 크기, 색, 빛 색]. beam은 칼자루에서 빛의 날이 뻗는 빔 세이버 */
 export const SIDE={
- valk:['beam',1,'#dfe6ee','#58c8ff'],orion:['kat',.84,'#8fb4bd','#c4ff6a'],helix:['brd',.84,'#a5cfd2','#8fe2ff'],igni:['brd',1,'#e8a184','#ff7a2c'],phan:['kat',.66,'#7f7f96','#ff4a3c'],
- saber:['rif',.86,'#bccbe8','#86e4ff'],zeni:['lon',.8,[2.5,2.3,1.9],'#ffd57a'],nox:['ral',.78,[.95,.6,1.05],'#a45cff'],wrai:['smg',.8,[1.2,.8,1.1],'#ff4a9c']};
+ valk:['beam',1,'#dfe6ee','#58c8ff'],orion:['kat',.84,'#8fb4bd','#c4ff6a'],helix:['brd',.84,'#a5cfd2','#8fe2ff'],igni:['brd',1,'#e8a184','#ff7a2c'],phan:['kat',.72,'#8f9fb6','#5cc8ff'],
+ saber:['rif',.86,'#bccbe8','#86e4ff'],zeni:['lon',.8,[2.5,2.3,1.9],'#ffd57a'],nox:['ral',.78,[.95,.6,1.05],'#a45cff'],wrai:['smg',.95,[.7,.7,.75],'#ff3a3a']};
 /** 등에 메는 자리: [가운데 x, 위로, 등에서 뒤로] */
 const MT={valk:[.1,.7,-.95],orion:[.1,.7,-.85],helix:[-.5,.8,-1.08],igni:[-.1,.6,-1.62],phan:[.1,.6,-.95],saber:[.1,.75,-1.0],zeni:[.1,.7,-1.1],nox:[.1,.75,-1.1],wrai:[.1,.7,-1.05]};
 /** 무기의 축과 옆면을 맞춘 방향 */
