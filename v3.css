@@ -104,3 +104,4 @@ h2{font-weight:800;font-size:26px}h2 small{font-family:Pretendard}
 /* 수치가 길면 이름 아래 줄로 내린다 */#bay .bn{flex-wrap:wrap;row-gap:1px}#bay #bnm{white-space:nowrap}#bv{flex-wrap:wrap;row-gap:0}
 @media(max-height:480px){#bv{gap:0 7px;font-size:10px;max-width:100%}#bv b{font-size:14px!important}#bv span{gap:2px}}
 #bkt{position:fixed;left:50%;bottom:max(24px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:90;padding:10px 18px;border-radius:10px;background:rgba(12,18,24,.92);color:#eef3f6;font-size:15px;white-space:nowrap;opacity:0;visibility:hidden;transition:opacity .2s}#bkt.on{opacity:1;visibility:visible}
+#pst{font-size:14px!important;margin:0!important;color:#cfd8de;text-align:center;text-shadow:0 1px 4px #000}#i_l{margin:12px 0;padding-left:22px}#i_l li{margin:7px 0}#i_l b{color:#fff}#i_n{font-size:14px;color:var(--sub);margin:12px 0}#idlg .mb:has([hidden]){grid-template-columns:1fr}#idlg h2{margin-bottom:8px}
