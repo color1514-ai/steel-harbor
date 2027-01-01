@@ -1,6 +1,6 @@
 // 무기 바꿔 들기: 들고 있던 무기를 등에 메고, 등 뒤에서 다른 무기를 뽑아 쥔다. 총잡이는 가까이에서 검을, 칼잡이는 멀리서 총을 쓴다
 import * as T from 'three';
-import {LIB,allyMat} from './ally.js';
+import {LIB,allyMat,hand} from './ally.js';
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),ss=k=>k<=0?0:k>=1?1:k*k*(3-2*k),X1=V(1,0,0);
 /* 기체마다: [무기, 크기, 색, 빛 색]. beam은 칼자루에서 빛의 날이 뻗는 빔 세이버 */
 export const SIDE={
@@ -8,8 +8,6 @@ export const SIDE={
  saber:['rif',.86,'#bccbe8','#86e4ff'],zeni:['lon',.8,[2.5,2.3,1.9],'#ffd57a'],nox:['ral',.78,[.95,.6,1.05],'#a45cff'],wrai:['smg',.8,[1.2,.8,1.1],'#ff4a9c']};
 /** 등에 메는 자리: [가운데 x, 위로, 등에서 뒤로] */
 const MT={valk:[.1,.7,-.95],orion:[.1,.7,-.85],helix:[-.5,.8,-1.08],igni:[-.1,.6,-1.62],phan:[.1,.6,-.95],saber:[.1,.75,-1.0],zeni:[.1,.7,-1.1],nox:[.1,.75,-1.1],wrai:[.1,.7,-1.05]};
-/** 몸 그림에서 오른손의 가운데를 찾는다 (팔꿈치 기준) */
-const hand=L=>{if(L.hd)return L.hd;const b=V(...L.bones[6][1]),P=[],v=V();for(const e of L.geo)if(e.k&&/^(ar0|base)$/.test(e.grp)){const p=e.g.attributes.position,I=e.g.attributes.skinIndex,w=e.g.attributes.skinWeight;for(let i=0;i<p.count;i++){let m=0;for(let j=1;j<4;j++)if(w.getComponent(i,j)>w.getComponent(i,m))m=j;if(I.getComponent(i,m)!==6)continue;v.fromBufferAttribute(p,i).multiplyScalar(e.s).sub(b);P.push([v.z*.8-v.y*.6,v.x,v.y,v.z])}}P.sort((a,b)=>b[0]-a[0]);const n=Math.max(1,P.length*.16|0),s=[0,0,0];for(let i=0;i<n;i++)for(let j=0;j<3;j++)s[j]+=(P[i]?.[j+1]||0)/n;return L.hd=V(...s)};
 /** 무기의 축과 옆면을 맞춘 방향 */
 const face=(z,x)=>{const a=z.clone().normalize(),b=x.clone().addScaledVector(a,-x.dot(a)).normalize();return new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(b,V().crossVectors(a,b),a))};
 const geoBeam=(()=>{let g;return()=>g??=(()=>{const L=4.3,c=(r,h,n=12)=>{const q=new T.CylinderGeometry(r,r,h,n);q.rotateX(Math.PI/2);return q},bl=new T.CapsuleGeometry(.085,L,6,12);bl.rotateX(Math.PI/2);bl.translate(0,0,.52+L/2);const gl=new T.PlaneGeometry(1.15,L+1.1,1,1);gl.rotateX(Math.PI/2);gl.translate(0,0,.52+L/2);return{hilt:c(.105,1.05),ring:c(.15,.14),bl,gl,L}})()})();
