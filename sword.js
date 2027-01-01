@@ -5,10 +5,10 @@ const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),X1=V(1,0,0);
 const plate=(P,t,b=.03)=>{const s=new T.Shape(P.map(p=>new T.Vector2(p[0],p[1]))),g=new T.ExtrudeGeometry(s,{depth:t-2*b,bevelEnabled:true,bevelThickness:b,bevelSize:b,bevelSegments:2,steps:1});g.translate(0,0,-(t-2*b)/2);/* (x,y,z) → (z,x,y) */const p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i);p.setXYZ(i,z,x,y)}g.computeVertexNormals();return g};
 const C={};
 /** 단계마다 [날 길이, 날 폭의 반] */
-const LV=[[5.1,.43],[5.4,.46],[5.8,.49],[6.2,.53],[6.5,.56],[6.8,.6]];
+const LV=[[3.9,.26],[4,.27],[4.1,.28],[4.2,.29],[4.3,.3],[4.4,.31]],SZ=.7;   // SZ: 대검 전체 크기 (기체 키의 3분의 2를 넘지 않게)
 const geo=l=>C[l]??=(()=>{const[L,w]=LV[l],z0=1.72,sh=(k,e=0)=>{const s=w*k,t=w*1.05*k;return[[-s,z0],[s,z0],[s,z0+L-t-e],[0,z0+L-e],[-s,z0+L-t-e]]};
  const pl=(W,H)=>{const g=new T.PlaneGeometry(W,H);g.rotateX(Math.PI/2);g.rotateZ(Math.PI/2);g.translate(0,0,z0-.1+H/2);return g};
- return{L,w,z0,body:plate(sh(1),.2,.085),gl:pl(w*4.4,L+.75)}})();
+ return{L,w,z0,body:plate(sh(1),.16,.07),gl:pl(w*4.4,L+.75)}})();
 const hilt=(()=>{let m;return()=>m??=(()=>{const d=(t,A)=>new A(Uint8Array.from(atob(t),c=>c.charCodeAt(0)).buffer),v=d(HV,Int16Array),n=v.length/8,p=new Float32Array(n*3),o=new Float32Array(n*3),u=new Float32Array(n*2);
  for(let i=0;i<n;i++){for(let k=0;k<3;k++){p[i*3+k]=v[i*8+k]/8000;o[i*3+k]=v[i*8+3+k]/32000}u[i*2]=v[i*8+6]/32000;u[i*2+1]=v[i*8+7]/32000}
  const g=new T.BufferGeometry;g.setAttribute('position',new T.BufferAttribute(p,3));g.setAttribute('normal',new T.BufferAttribute(o,3));g.setAttribute('uv',new T.BufferAttribute(u,2));g.setIndex(new T.BufferAttribute(d(HI,Uint16Array),1));
@@ -26,5 +26,5 @@ export function greatSword(l=0){const q=geo(Math.min(5,l)),b=hilt(),g=new T.Grou
  const add=(e,m,f)=>{const o=new T.Mesh(e,m);o.castShadow=true;f?.(o);i.add(o);return o};
  add(b.g,b.m);
  if(l>2)for(const k of[1,-1])for(const r of[0,Math.PI/2]){const f=new T.Mesh(jet,fire);f.position.set(0,k*.84,1.18);f.rotation.set(k<0?Math.PI:0,r,0,'XYZ');f.scale.setScalar(.7+.1*l);f.renderOrder=6;i.add(f)}   // 세 단계부터 머리 옆으로 뿜는 불
- const B=new T.Group,y=new T.Mesh(q.body,q.m??=beam(q)),g1=new T.Mesh(q.gl,gm),g2=new T.Mesh(q.gl,gm);g2.rotation.z=Math.PI/2;g2.scale.y=.5;y.renderOrder=6;g1.renderOrder=g2.renderOrder=7;B.add(y,g1,g2);i.add(B);g.add(i);
- return{g,ax,B,at:ax.clone().multiplyScalar(q.z0+q.L),lo:ax.clone().multiplyScalar(q.z0)}}
+ i.scale.setScalar(SZ);const B=new T.Group,y=new T.Mesh(q.body,q.m??=beam(q)),g1=new T.Mesh(q.gl,gm),g2=new T.Mesh(q.gl,gm);g2.rotation.z=Math.PI/2;g2.scale.y=.5;y.renderOrder=6;g1.renderOrder=g2.renderOrder=7;B.add(y,g1,g2);i.add(B);g.add(i);
+ return{g,ax,B,at:ax.clone().multiplyScalar((q.z0+q.L)*SZ),lo:ax.clone().multiplyScalar(q.z0*SZ)}}
