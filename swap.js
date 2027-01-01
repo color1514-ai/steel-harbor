@@ -54,6 +54,7 @@ export function hold2(m){const o=m.tw,v=m.sv;if(!o)return;const w=v?.on?1-ss(v.k
  // 몸통을 틀기 전의 가슴에 포를 싣는다. 걸음과 숨, 자세가 그대로 따라온다
  G[1].updateWorldMatrix(true,false);const b1=L.bones[1][1],at=G[1].localToWorld(V(...[0,1,2].map(i=>mix(r.g[i],a.g[i],ai)-b1[i])));G[1].getWorldQuaternion(cq);q.copy(cq).multiply(Q.setFromEuler(e.set(mix(r.p,a.p,ai),mix(r.y,a.y,ai),0,'YXZ')));
  if(ai>0&&m.at){const d=m.at.clone().sub(at),y=Math.atan2(d.x,d.z),yy=C(Math.atan2(Math.sin(y-m.yaw),Math.cos(y-m.yaw)),-.7,.7),pi=C(-Math.atan2(d.y,Math.hypot(d.x,d.z)),-1.05,.5)+.1;q.slerp(Q.setFromEuler(e.set(pi,m.yaw+yy,0,'YXZ')),ai)}
+ {/* 걸을 때 포도 걸음에 맞춰 묵직하게 흔들린다 */const g=m.rig,k=(1-ai)*Math.min(1,m.w||0);if(g&&k>.01){at.y+=(g.nd||0)*.07*k*s;q.multiply(Q.setFromEuler(e.set((g.nd||0)*.05*k,-(g.S||0)*.1*k,(g.swy||0)*.35*k,'YXZ')))}}
  const rc=m.rec||0;if(rc)at.addScaledVector(V(0,0,-1).applyQuaternion(q),Math.min(.5,rc*.16)*s),q.multiply(Q.setFromAxisAngle(X1,-Math.min(.25,rc*.05)));
  const tw=mix(r.tw,a.tw,ai)*w;G[1].rotation.y+=tw;G[2].rotation.y-=tw*.92;G[1].updateMatrixWorld(true);
  const side=V(1,0,0).applyQuaternion(cq),back=V(0,0,-1).applyQuaternion(cq),F=at.clone().add(hf.clone().sub(hr).multiplyScalar(s).applyQuaternion(q));
